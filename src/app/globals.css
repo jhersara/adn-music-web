@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* ADN Music: fondo casi negro, blanco cálido y naranja como único acento. */
+@theme {
+  --color-ink: #070707;
+  --color-ink-soft: #0d0d0d;
+  --color-surface: #121212;
+  --color-surface-2: #181818;
+  --color-surface-3: #202020;
+  --color-paper: #f7f4ee;
+  --color-muted: #a8a39b;
+  --color-muted-2: #77736d;
+  --color-line: rgb(247 244 238 / 0.14);
+  --color-line-strong: rgb(247 244 238 / 0.26);
+  --color-brand: #ff5a00;
+  --color-brand-hover: #ff6c1b;
+  --color-brand-soft: rgb(255 90 0 / 0.12);
+  --color-on-brand: #170800;
+  --color-success: #b8d56d;
+  --color-danger: #ff7865;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-rise: rise 0.8s var(--ease-out-expo) both;
+  --animate-slide-in: slide-in 0.22s var(--ease-out-expo) both;
+  --animate-eq: eq 1.1s ease-in-out infinite alternate;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-in {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+  }
+  @keyframes eq {
+    from { transform: scaleY(0.25); }
+    to { transform: scaleY(1); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-width: 320px;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--color-brand); color: var(--color-on-brand); }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; border-radius: 4px; }
+  a { text-underline-offset: 0.2em; }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--color-ink); }
+  ::-webkit-scrollbar-thumb { background: var(--color-surface-3); border-radius: 999px; border: 2px solid var(--color-ink); }
+}
+
+@layer components {
+  /* Titulares de la marca: mayúsculas, peso máximo, interletrado cerrado. */
+  .display {
+    font-weight: 900;
+    font-stretch: 112%;
+    text-transform: uppercase;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+    text-wrap: balance;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem;
+    min-height: 3rem; padding: 0 1.4rem; border-radius: 999px;
+    font-size: 0.875rem; font-weight: 800; letter-spacing: -0.01em;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    transition: transform .25s var(--ease-out-expo), background-color .2s, border-color .2s, color .2s, box-shadow .25s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--color-brand); color: var(--color-on-brand); box-shadow: 0 10px 28px -10px rgb(255 90 0 / .55); }
+  .btn-primary:hover { background: var(--color-brand-hover); transform: translateY(-2px); }
+  .btn-ghost { border-color: var(--color-line-strong); color: var(--color-paper); }
+  .btn-ghost:hover { border-color: var(--color-paper); background: var(--color-surface); }
+  .btn-light { background: var(--color-paper); color: var(--color-ink); }
+  .btn-light:hover { background: var(--color-ink); color: var(--color-paper); }
+  .btn-sm { min-height: 2.5rem; padding: 0 1.1rem; font-size: 0.8125rem; }
+  /* Desactivado (no "enviando"): se apaga para que no parezca listo para pulsar. */
+  .btn:disabled:not([aria-busy="true"]) { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+  .container-page { width: min(1180px, 100% - 2.5rem); margin-inline: auto; }
+  @media (min-width: 768px) { .container-page { width: min(1180px, 100% - 4rem); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Entrada de la portada: oculta solo si hay JS y el usuario acepta movimiento; GSAP la revela. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-hero-item] { visibility: hidden; }
+}

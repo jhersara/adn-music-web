@@ -1,0 +1,123 @@
+{
+  "title": "Elige el look de ADN Music",
+  "question": "Propuesta principal: la pizarra pautada del salón de música. Puedes quedarte con ella, tomar la alternativa o pedir otras tres. (Hay una cuarta en reserva: una secuencia de títulos de cine en negro, naranja y blanco hueso.)",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Pizarra pautada",
+      "kicker": "LA PROPUESTA",
+      "lineage": "pizarras con pentagrama pintado de los salones de música",
+      "thesis": "Como la pizarra del salón de música, con el pentagrama pintado y el maestro escribiendo encima.",
+      "palette": ["#0c0c0b", "#f7f4ee", "#ff5a00", "#3a3833"],
+      "materials": ["pizarra mate con rastro de borrador", "pentagrama pintado", "trazos de tiza naranja"],
+      "viewport": "Dos pentagramas a todo el ancho: arriba el titular gigante sobre las líneas y abajo los instrumentos como compases que abren el catálogo; un círculo de tiza marca la próxima clase en vivo.",
+      "risk": "Si las anotaciones de tiza se exageran, puede verse escolar.",
+      "raised": [
+        {"from": "challenger-hypercard", "raise": "Leer y anotar son el mismo objeto: horarios y cupos se escriben sobre la pizarra, no en tarjetas aparte."},
+        {"from": "challenger-phosphor", "raise": "Los estados (en vivo, cupos, próxima clase) se escriben como anotaciones, nunca como insignias."},
+        {"from": "challenger-orienteering", "raise": "El naranja tiene un solo significado: tu camino y lo que está en vivo."},
+        {"from": "challenger-plankton", "raise": "El movimiento deja rastro: el borrador deja una sombra que se desvanece."},
+        {"from": "challenger-coptic", "raise": "El pentagrama es la única ornamentación y también la retícula de toda la página."}
+      ],
+      "html": ".impeccable/sketches/assigned.html"
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Cartel de picó",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "carteles de picó de la costa caribe colombiana",
+      "thesis": "Como un cartel de picó de la costa: letras enormes que anuncian la próxima clase como un toque.",
+      "palette": ["#070707", "#ff5a00", "#ffd400", "#f7f4ee"],
+      "materials": ["tinta plana fluorescente", "papel de cartel callejero", "tipografía condensada gigante"],
+      "viewport": "Titular condensado que llena la pantalla, una franja naranja con los instrumentos y un recuadro inclinado con la clase en vivo de la semana.",
+      "risk": "Puede leerse fiestero, y es la dirección más previsible para una marca negra y naranja.",
+      "html": ".impeccable/sketches/pick.html"
+    },
+    {
+      "id": "challenger-hypercard",
+      "kind": "challenger",
+      "catalogId": "medium-native-hypercard-stack-shoebox",
+      "label": "Pila de tarjetas",
+      "verdict": "declined",
+      "palette": ["#000000", "#ffffff"],
+      "materials": ["un bit", "tramado"],
+      "thesis": "Tarjetas en blanco y negro enlazadas por botones pintados.",
+      "viewport": "Una tarjeta fija con botones.",
+      "risk": "Ajeno al estudiante de música.",
+      "case": "Pierde en identificación y claridad.",
+      "kept": "Leer y anotar en el mismo objeto."
+    },
+    {
+      "id": "challenger-phosphor",
+      "kind": "challenger",
+      "catalogId": "signals-instruments-phosphor-terminal-midnight",
+      "label": "Terminal de fósforo",
+      "verdict": "declined",
+      "palette": ["#050805", "#33ff66"],
+      "materials": ["vidrio curvo", "brillo de fósforo"],
+      "thesis": "Una transcripción verde que se desplaza.",
+      "viewport": "Columna de 80 caracteres.",
+      "risk": "Se ve técnico, no musical.",
+      "case": "Pierde en identificación y claridad.",
+      "kept": "Los estados se escriben, no se decoran."
+    },
+    {
+      "id": "challenger-orienteering",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-orienteering-map",
+      "label": "Mapa de orientación",
+      "verdict": "declined",
+      "palette": ["#ffffff", "#7a3fa0", "#f5d020"],
+      "materials": ["tintas ISOM", "curvas de nivel"],
+      "thesis": "Un recorrido morado sobre un terreno fijo.",
+      "viewport": "Mapa con controles numerados.",
+      "risk": "Rompe la paleta de la marca.",
+      "case": "Pierde en identificación y claridad.",
+      "kept": "Un color reservado para un solo significado."
+    },
+    {
+      "id": "challenger-plankton",
+      "kind": "challenger",
+      "catalogId": "reefs-bioluminescent-nocturnal-plankton-wake-stars",
+      "label": "Plancton luminoso",
+      "verdict": "declined",
+      "palette": ["#000000", "#2bd9ff"],
+      "materials": ["partículas", "estelas de luz"],
+      "thesis": "Estelas de luz azul sobre mar negro.",
+      "viewport": "Campo oscuro con estelas.",
+      "risk": "Decorativo; oculta la oferta.",
+      "case": "Pierde en identificación y claridad.",
+      "kept": "El movimiento deja rastro."
+    },
+    {
+      "id": "challenger-coptic",
+      "kind": "challenger",
+      "catalogId": "craft-making-coptic-exposed-binding",
+      "label": "Encuadernación copta",
+      "verdict": "declined",
+      "palette": ["#e9e1cf", "#8a6a45"],
+      "materials": ["hilo de lino", "tapas de madera"],
+      "thesis": "Un lomo cosido a la vista.",
+      "viewport": "Libro abierto plano.",
+      "risk": "Papel claro; contradice la marca.",
+      "case": "Pierde en identificación y claridad.",
+      "kept": "La estructura como única ornamentación."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code"},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Lo de siempre",
+    "thesis": "La portada clásica de una academia online, bien hecha: titular, botones y tarjetas de cursos.",
+    "palette": ["#0b0b0b", "#f7f4ee", "#ff5a00"],
+    "materials": ["retícula limpia", "tarjetas de curso"],
+    "viewport": "Titular a la izquierda, imagen a la derecha y fila de tarjetas debajo.",
+    "risk": "Se parece a cualquier otra plataforma de cursos.",
+    "html": ".impeccable/sketches/canon.html"
+  },
+  "steer": true
+}

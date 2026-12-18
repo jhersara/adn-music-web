@@ -1,0 +1,27 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  cacheComponents: true,
+  partialPrefetching: true,
+  reactCompiler: true,
+  // Permite abrir el servidor de desarrollo desde un túnel de ngrok (pruebas fuera de la red local).
+  allowedDevOrigins: ["*.ngrok-free.app", "*.ngrok-free.dev", "*.ngrok.app", "*.ngrok.dev"],
+  experimental: {
+    // Portadas de cursos desde el panel (máx. 4 MB; Vercel acepta hasta 4,5 MB por petición).
+    serverActions: { bodySizeLimit: "5mb" },
+  },
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "qudiuffkkwtgbvykgfmz.supabase.co", pathname: "/storage/v1/object/public/**" }],
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

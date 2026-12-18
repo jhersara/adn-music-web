@@ -1,0 +1,224 @@
+{
+ "title": "Elige el look de ADN Music",
+ "question": "Tres nuevas. Propuesta principal: la boleta de concierto. En reserva queda una caja de ritmos de 16 pasos.",
+ "options": [
+  {
+   "id": "assigned2",
+   "kind": "assigned",
+   "label": "La boleta",
+   "kicker": "LA PROPUESTA",
+   "lineage": "boletas de concierto con colilla desprendible",
+   "thesis": "Cada curso es una boleta de concierto: fecha, hora, maestro y cupos, y te llevas tu puesto.",
+   "palette": [
+    "#0a0a09",
+    "#f7f4ee",
+    "#ff5a00",
+    "#2a2926"
+   ],
+   "materials": [
+    "cartulina de boleta",
+    "línea perforada",
+    "numeración impresa"
+   ],
+   "viewport": "Titular gigante arriba; debajo una fila de boletas que se desliza, con la clase en vivo de la semana en naranja; el botón Ver cursos a la derecha.",
+   "risk": "Si todas las piezas son boletas, las páginas de trabajo pueden verse repetitivas.",
+   "raised": [
+    {
+     "from": "challenger-bbs",
+     "raise": "La presencia es valiosa: quién está en vivo y los cupos que quedan llegan como avisos impresos en la boleta."
+    },
+    {
+     "from": "challenger-dumbar",
+     "raise": "Un sistema modular estricto: boleta, colilla y sello se reconocen en cualquier tamaño."
+    },
+    {
+     "from": "challenger-pachuco",
+     "raise": "El orden de cartelera es la jerarquía: lo que se toca primero va arriba."
+    },
+    {
+     "from": "challenger-cape",
+     "raise": "Un solo control (el instrumento) reorganiza toda la fila de boletas."
+    },
+    {
+     "from": "challenger-azulejo",
+     "raise": "Todo encaja en unidades enteras de boleta; nunca medias piezas."
+    }
+   ],
+   "html": ".impeccable/sketches/assigned2.html"
+  },
+  {
+   "id": "model-pick2",
+   "kind": "pick",
+   "label": "Setlist en tarima",
+   "kicker": "IMPECCABLE’S PICK",
+   "lineage": "setlists pegados con cinta en el piso del escenario",
+   "thesis": "Como el setlist pegado con cinta en el piso de la tarima: los cursos son los temas del concierto.",
+   "palette": [
+    "#121211",
+    "#f7f4ee",
+    "#ff5a00",
+    "#2b2b2b"
+   ],
+   "materials": [
+    "hoja pegada con cinta gaffer",
+    "marcador grueso",
+    "cinta naranja de marcación"
+   ],
+   "viewport": "Una hoja de setlist ladeada en el centro con los instrumentos como temas; titular a la izquierda y botón Ver cursos.",
+   "risk": "Es la imagen musical más reconocible, la que muchos usarían.",
+   "html": ".impeccable/sketches/pick2.html"
+  },
+  {
+   "id": "challenger-drum",
+   "kind": "challenger",
+   "catalogId": "signals-instruments-drum-machine-step-row",
+   "label": "Caja de ritmos",
+   "verdict": "declined",
+   "thesis": "Dieciséis teclas de colores con una luz que recorre el compás.",
+   "palette": [
+    "#2a2a2a",
+    "#e33",
+    "#f80",
+    "#fd3"
+   ],
+   "materials": [
+    "panel serigrafiado",
+    "LEDs"
+   ],
+   "viewport": "Fila de 16 pasos.",
+   "risk": "Las teclas de colores pueden verse infantiles.",
+   "case": "Gana en identificación pero pierde en claridad para elegir cursos.",
+   "kept": "Una luz que siempre indica el ahora."
+  },
+  {
+   "id": "challenger-bbs",
+   "kind": "challenger",
+   "catalogId": "medium-native-ansi-bbs-nightboard",
+   "label": "BBS nocturno",
+   "verdict": "declined",
+   "thesis": "Pantallas de texto ANSI a las 2 a.m.",
+   "palette": [
+    "#000",
+    "#0ff",
+    "#f0f"
+   ],
+   "materials": [
+    "bloques de texto"
+   ],
+   "viewport": "Menú numerado.",
+   "risk": "Técnico y retro.",
+   "case": "Pierde en ambos ejes.",
+   "kept": "La presencia es escasa y valiosa."
+  },
+  {
+   "id": "challenger-dumbar",
+   "kind": "challenger",
+   "catalogId": "studio-dumbar-identity",
+   "label": "Barras de identidad",
+   "verdict": "declined",
+   "thesis": "Barras de color sobre fotografía.",
+   "palette": [
+    "#0ff",
+    "#f0f",
+    "#ff0",
+    "#3c3"
+   ],
+   "materials": [
+    "bloques vectoriales",
+    "foto"
+   ],
+   "viewport": "Foto con barras.",
+   "risk": "Corporativo y fuera de marca.",
+   "case": "Pierde en ambos ejes.",
+   "kept": "Sistema modular reconocible."
+  },
+  {
+   "id": "challenger-pachuco",
+   "kind": "challenger",
+   "catalogId": "posters-covers-sleeves-pachuco-zoot-handbill",
+   "label": "Volante de baile",
+   "verdict": "declined",
+   "thesis": "Volante a dos tintas con silueta larga.",
+   "palette": [
+    "#5b2a4a",
+    "#c99a2e",
+    "#efe4cc"
+   ],
+   "materials": [
+    "tipografía",
+    "borde festoneado"
+   ],
+   "viewport": "Volante con cartelera.",
+   "risk": "Rompe la paleta.",
+   "case": "Pierde en ambos ejes.",
+   "kept": "La cartelera como jerarquía."
+  },
+  {
+   "id": "challenger-cape",
+   "kind": "challenger",
+   "catalogId": "textiles-weave-drape-fashion-drawcord-transforming-cape",
+   "label": "Capa de seda",
+   "verdict": "declined",
+   "thesis": "Una capa negra que se transforma con un cordón dorado.",
+   "palette": [
+    "#0b0b0b",
+    "#c9a24a"
+   ],
+   "materials": [
+    "seda mate",
+    "cordón"
+   ],
+   "viewport": "Semicírculo negro.",
+   "risk": "Moda, no música.",
+   "case": "Pierde en ambos ejes.",
+   "kept": "Un solo control lo transforma todo."
+  },
+  {
+   "id": "challenger-azulejo",
+   "kind": "challenger",
+   "catalogId": "architecture-places-azulejo-station-hall",
+   "label": "Azulejos",
+   "verdict": "declined",
+   "thesis": "Paneles de azulejo cobalto.",
+   "palette": [
+    "#1d3f9a",
+    "#f6f3ea"
+   ],
+   "materials": [
+    "azulejo"
+   ],
+   "viewport": "Panel narrativo.",
+   "risk": "Fuera de marca.",
+   "case": "Pierde en ambos ejes.",
+   "kept": "Todo encaja en unidades enteras."
+  }
+ ],
+ "reroll": {
+  "registers": [
+   "safer",
+   "bolder"
+  ]
+ },
+ "buildPath": {
+  "value": "code"
+ },
+ "canon": true,
+ "canonCard": {
+  "kind": "canon",
+  "label": "Lo de siempre",
+  "thesis": "La portada clásica de una academia online, bien hecha: titular, botones y tarjetas de cursos.",
+  "palette": [
+   "#0b0b0b",
+   "#f7f4ee",
+   "#ff5a00"
+  ],
+  "materials": [
+   "retícula limpia",
+   "tarjetas de curso"
+  ],
+  "viewport": "Titular a la izquierda, imagen a la derecha y tarjetas debajo.",
+  "risk": "Se parece a cualquier otra plataforma de cursos.",
+  "html": ".impeccable/sketches/canon.html"
+ },
+ "steer": true
+}
