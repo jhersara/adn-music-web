@@ -25,8 +25,23 @@ export const PRIVATE_PATHS = [
  * define el suyo, así que cada página los repite con este ayudante para no perder la marca.
  */
 export function openGraph(og: NonNullable<Metadata["openGraph"]> = {}): Metadata["openGraph"] {
-  return { type: "website", locale: "es_CO", siteName: "ADN Music", images: [SHARE_IMAGE], ...og };
+  return { type: "website", locale: "es_LA", alternateLocale: ["es_CO", "es_MX", "es_AR", "es_ES"], siteName: "ADN Music", images: [SHARE_IMAGE], ...og };
 }
+
+/**
+ * Dirección principal de la página y aviso de idioma (hreflang): la página es para
+ * cualquier persona que hable español, en cualquier país, no solo en Colombia.
+ */
+export function alternates(path: string): Metadata["alternates"] {
+  return { canonical: path, languages: { es: path, "x-default": path } };
+}
+
+/** Países de habla hispana (y con mucha población hispana) a los que va dirigida la academia. */
+const SPANISH_SPEAKING = [
+  "Colombia", "México", "Argentina", "Chile", "Perú", "Ecuador", "Venezuela", "Bolivia", "Paraguay", "Uruguay",
+  "Costa Rica", "Panamá", "Guatemala", "Honduras", "El Salvador", "Nicaragua", "República Dominicana", "Puerto Rico",
+  "Cuba", "España", "Estados Unidos",
+];
 
 /** Imagen que aparece al compartir un enlace en WhatsApp, Facebook o X (public/og.png). */
 const SHARE_IMAGE = {
@@ -54,8 +69,9 @@ export function organizationLd() {
         url: SITE_URL,
         logo: `${SITE_URL}/icon-512.png`,
         description:
-          "Academia de música online en Colombia: canto, técnica vocal, partituras e instrumentos con maestros reales, en vivo, 1 a 1 y cursos grabados.",
-        areaServed: { "@type": "Country", name: "Colombia" },
+          "Academia de música online en español: canto, técnica vocal, partituras e instrumentos con maestros reales, en vivo, 1 a 1 y cursos grabados, para estudiantes de cualquier país.",
+        areaServed: SPANISH_SPEAKING.map((name) => ({ "@type": "Country", name })),
+        availableLanguage: "es",
         ...(BUSINESS.email ? { email: BUSINESS.email } : {}),
         ...(sameAs.length ? { sameAs } : {}),
       },
@@ -64,7 +80,7 @@ export function organizationLd() {
         "@id": `${SITE_URL}/#sitio`,
         url: SITE_URL,
         name: "ADN Music",
-        inLanguage: "es-CO",
+        inLanguage: "es",
         publisher: { "@id": `${SITE_URL}/#organizacion` },
       },
     ],

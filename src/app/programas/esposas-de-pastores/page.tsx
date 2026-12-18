@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { openGraph } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { ArrowDownRight } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -8,7 +8,7 @@ import { PastorsWivesForm } from "@/components/programs/pastors-wives-form";
 export const metadata: Metadata = {
   title: "Programa para esposas de pastores",
   description: "Formación musical con propósito para esposas de pastores: voz, lectura musical y confianza para servir.",
-  alternates: { canonical: "/programas/esposas-de-pastores" },
+  alternates: alternates("/programas/esposas-de-pastores"),
   openGraph: openGraph({
     title: "Programa para esposas de pastores | ADN Music",
     description: "Formación musical con propósito para esposas de pastores: voz, lectura musical y confianza para servir.",

@@ -30,7 +30,7 @@ export const viewport: Viewport = { themeColor: "#070707" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-CO" className={archivo.variable} suppressHydrationWarning>
+    <html lang="es" className={archivo.variable} suppressHydrationWarning>
       <head>
         {/* Marca que hay JS antes de pintar, para ocultar la entrada animada sin parpadeo. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

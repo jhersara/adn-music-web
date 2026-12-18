@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { openGraph } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/maestros/[id]">):
   return {
     title,
     description,
-    alternates: { canonical: `/maestros/${teacher.id}` },
+    alternates: alternates(`/maestros/${teacher.id}`),
     openGraph: openGraph({ title, description, type: "profile", url: `/maestros/${teacher.id}` }),
   };
 }

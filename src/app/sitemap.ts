@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { getActiveCourses } from "@/lib/courses";
 import { getPublicTeachers } from "@/lib/teachers-public";
 import { SITE_URL } from "@/lib/seo";
+import { LANDINGS } from "@/lib/landings";
 
 /** Mapa del sitio para Google: páginas públicas, cada curso activo y cada maestro. Se rehace cada hora. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -19,6 +20,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     page("", 1, "weekly"),
+    page("/clases", 0.9, "weekly"),
+    ...LANDINGS.map((l) => page(`/clases/${l.slug}`, 0.9, "weekly")),
     page("/cursos", 0.9, "daily"),
     ...courses.filter((c) => c.slug).map((c) => page(`/cursos/${c.slug}`, 0.8, "weekly")),
     page("/maestros", 0.7, "weekly"),

@@ -30,7 +30,7 @@ export function Eyebrow({ children, className = "text-brand" }: { children: Reac
 }
 
 /** Botón redondo naranja con flecha que gira al pasar el cursor. */
-function ArrowDot({ className = "bg-brand text-on-brand" }: { className?: string }) {
+export function ArrowDot({ className = "bg-brand text-on-brand" }: { className?: string }) {
   return (
     <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-full transition-transform duration-300 group-hover:-rotate-45 ${className}`}>
       <ArrowRight size={18} />
@@ -38,7 +38,7 @@ function ArrowDot({ className = "bg-brand text-on-brand" }: { className?: string
   );
 }
 
-const tiltCard =
+export const tiltCard =
   "group relative block overflow-hidden rounded-[28px] border border-line shadow-[0_30px_60px_-30px_rgb(0_0_0/0.9)] transition-[rotate,translate] duration-500 ease-out hover:-translate-y-2 hover:rotate-0! focus-visible:rotate-0!";
 
 /** Encabezado de sección: etiqueta naranja, título animado y texto de apoyo opcional. */
