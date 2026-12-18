@@ -12,6 +12,7 @@ import { TeacherCard } from "@/components/teachers/teacher-card";
 import { FeaturedCourses, LearnCarousel, PlansCarousel, ProgramsShowcase, TeacherSpotlight } from "@/components/home/sections";
 import { whatsappLink } from "@/lib/business";
 import { getPublicTeachers } from "@/lib/teachers-public";
+import { jsonLd, openGraph, organizationLd } from "@/lib/seo";
 
 const formats = [
   { icon: Radio, title: "En vivo grupal", body: "Clases con tu maestro y tu grupo, dentro de la plataforma." },
@@ -60,7 +61,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: config.meta_title },
     description: config.meta_description,
-    openGraph: { title: config.meta_title, description: config.meta_description },
+    alternates: { canonical: "/" },
+    openGraph: openGraph({ title: config.meta_title, description: config.meta_description, url: "/" }),
   };
 }
 
@@ -87,6 +89,7 @@ export default async function HomePage() {
           </p>
         </div>
       )}
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(organizationLd())} />
       <SiteHeader />
       <main id="contenido" className="overflow-x-clip">
         <Hero

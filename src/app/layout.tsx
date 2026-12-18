@@ -5,6 +5,7 @@ import "./globals.css";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { Toaster } from "@/components/toast";
+import { SITE_URL, openGraph } from "@/lib/seo";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -13,14 +14,16 @@ const archivo = Archivo({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://adnmusic.com.co";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
+  applicationName: "ADN Music",
   title: { default: "ADN Music | Academia de música online", template: "%s | ADN Music" },
   description:
     "Aprende canto, técnica vocal, partituras e instrumentos con maestros reales: clases en vivo, 1 a 1 y cursos grabados.",
-  openGraph: { type: "website", locale: "es_CO", siteName: "ADN Music" },
+  openGraph: openGraph(),
+  twitter: { card: "summary_large_image" },
+  // Código de Google Search Console (opcional): se pega en Vercel como GOOGLE_SITE_VERIFICATION.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: "#070707" };

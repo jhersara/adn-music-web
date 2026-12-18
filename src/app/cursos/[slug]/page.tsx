@@ -1,21 +1,62 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CalendarClock, Layers, MessageCircle, PlayCircle, Radio } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { CourseCover } from "@/components/catalog/course-card";
+import { CourseCover, courseImage } from "@/components/catalog/course-card";
+import { SITE_URL, jsonLd, openGraph } from "@/lib/seo";
 import { CheckoutForm } from "@/components/catalog/checkout-form";
-import { type Course, formatPrice, getCourseBySlug, labelFor } from "@/lib/courses";
+import { type Course, formatPrice, getCourseBySlug, getCourseSlugById, labelFor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS, whatsappLink } from "@/lib/business";
 
 export async function generateMetadata({ params }: PageProps<"/cursos/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const course = await getCourseBySlug(slug);
-  if (!course) return { title: "Curso no encontrado" };
-  return { title: course.title, description: course.short_description ?? undefined };
+  if (!course) return { title: "Curso no encontrado", robots: { index: false } };
+  const description = course.short_description || course.description.slice(0, 160) || undefined;
+  const image = courseImage(course.image_url);
+  return {
+    title: course.title,
+    description,
+    alternates: { canonical: `/cursos/${course.slug}` },
+    openGraph: openGraph({
+      title: `${course.title} | ADN Music`,
+      description,
+      url: `/cursos/${course.slug}`,
+      ...(image ? { images: [{ url: image, alt: course.title }] } : {}),
+    }),
+  };
+}
+
+/** Ficha del curso para Google (resultados enriquecidos de cursos). */
+function courseLd(course: Course) {
+  const url = `${SITE_URL}/cursos/${course.slug}`;
+  const image = courseImage(course.image_url);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.title,
+    description: course.short_description || course.description.slice(0, 300) || course.title,
+    url,
+    inLanguage: "es-CO",
+    ...(image ? { image } : {}),
+    provider: { "@type": "EducationalOrganization", name: "ADN Music", sameAs: SITE_URL },
+    offers: {
+      "@type": "Offer",
+      category: Number(course.price) === 0 ? "Free" : "Paid",
+      price: Number(course.price),
+      priceCurrency: course.currency,
+      url,
+      availability: "https://schema.org/InStock",
+    },
+    hasCourseInstance: {
+      "@type": "CourseInstance",
+      courseMode: "Online",
+    },
+  };
 }
 
 /** Acción principal. Sin sesión: crear cuenta y volver aquí. Con sesión: pagar, inscribirse gratis o escribir por WhatsApp. */
@@ -91,7 +132,12 @@ function WhatsAppEnroll({ course }: { course: Course }) {
 async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["params"] }) {
   const { slug } = await params;
   const course = await getCourseBySlug(slug);
-  if (!course) notFound();
+  if (!course) {
+    // Enlace viejo con el id del curso (así los tenía la web anterior y quizá Google).
+    const moved = await getCourseSlugById(slug);
+    if (moved) permanentRedirect(`/cursos/${moved}`);
+    notFound();
+  }
 
   const facts = [
     { icon: course.mode === "recorded" ? PlayCircle : Radio, label: "Formato", value: labelFor.mode(course.mode) },
@@ -102,6 +148,7 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
 
   return (
     <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(courseLd(course))} />
       <div>
         <p className="text-sm font-bold text-brand">{labelFor.category(course.category)}</p>
         <h1 className="display mt-3 text-[clamp(2.25rem,6.5vw,4.5rem)]">{course.title}</h1>

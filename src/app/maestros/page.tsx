@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { openGraph } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
@@ -10,6 +11,11 @@ export const metadata: Metadata = {
   title: "Maestros",
   description: "Conoce a los maestros de ADN Music: músicos que te acompañan en canto, técnica vocal, piano, guitarra y más.",
   alternates: { canonical: "/maestros" },
+  openGraph: openGraph({
+    title: "Maestros | ADN Music",
+    description: "Conoce a los maestros de ADN Music: músicos que te acompañan en canto, técnica vocal, piano, guitarra y más.",
+    url: "/maestros",
+  }),
 };
 
 export default async function TeachersPage() {

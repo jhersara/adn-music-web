@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
     // Portadas de cursos desde el panel (máx. 4 MB; Vercel acepta hasta 4,5 MB por petición).
     serverActions: { bodySizeLimit: "5mb" },
   },
+  // Direcciones de la web anterior que pueden estar guardadas en Google o en favoritos.
+  async redirects() {
+    return [
+      { source: "/recuperar-contrasena", destination: "/recuperar", permanent: true },
+      { source: "/gracias", destination: "/", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "qudiuffkkwtgbvykgfmz.supabase.co", pathname: "/storage/v1/object/public/**" },

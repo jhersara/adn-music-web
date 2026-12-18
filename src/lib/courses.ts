@@ -82,6 +82,16 @@ export async function getCourseBySlug(slug: string): Promise<Course | null> {
   return data as Course | null;
 }
 
+/** Los enlaces de la web anterior usaban el id del curso: con él se encuentra la dirección nueva. */
+export async function getCourseSlugById(id: string): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("courses");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  const { data } = await createPublicClient().from("courses").select("slug").eq("status", "active").eq("id", id).maybeSingle();
+  return (data?.slug as string | null | undefined) ?? null;
+}
+
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export type CatalogFilters = { instrumento?: string; modo?: string; nivel?: string; q?: string };

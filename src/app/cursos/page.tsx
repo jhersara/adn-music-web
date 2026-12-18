@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { openGraph } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowUpRight, UserPlus } from "lucide-react";
@@ -11,6 +12,12 @@ import { type CatalogFilters, filterCourses, getActiveCourses } from "@/lib/cour
 export const metadata: Metadata = {
   title: "Cursos",
   description: "Cursos de canto, técnica vocal, piano, guitarra, partituras y teoría: en vivo, 1 a 1 y grabados.",
+  alternates: { canonical: "/cursos" },
+  openGraph: openGraph({
+    title: "Cursos de música online | ADN Music",
+    description: "Cursos de canto, técnica vocal, piano, guitarra, partituras y teoría: en vivo, 1 a 1 y grabados.",
+    url: "/cursos",
+  }),
 };
 
 const pick = (v: string | string[] | undefined) => (typeof v === "string" && v.length <= 80 ? v : undefined);
