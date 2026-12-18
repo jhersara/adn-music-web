@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Recuperar contraseña", robots: { in
 
 export default function RecuperarPage() {
   return (
-    <AuthShell title="Recupera tu acceso" intro="Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.">
+    <AuthShell title="Recupera tu acceso" intro="Escribe el correo de tu cuenta y te enviaremos un código para crear una contraseña nueva.">
       <ForgotForm />
     </AuthShell>
   );

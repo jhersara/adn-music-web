@@ -8,7 +8,7 @@ import { safeNext } from "@/lib/safe-next";
 import { homeFor } from "@/lib/home";
 
 export type FormState = {
-  status: "idle" | "error" | "check-email" | "sent" | "ok";
+  status: "idle" | "error" | "check-email" | "verify" | "sent" | "ok";
   message?: string;
   fields?: Record<string, string[] | undefined>;
   values?: Record<string, string>;
@@ -82,7 +82,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     .then(({ error: e }) => e && console.warn("[analytics]", e.message));
 
   if (data.session) redirect(next);
-  return { status: "check-email", message: email };
+  return { status: "verify", message: email, values: { next } };
 }
 
 const signInSchema = z.object({
@@ -98,11 +98,14 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
   }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error?.code === "email_not_confirmed") {
+    // Le mandamos un código nuevo y le pedimos que lo escriba aquí mismo.
+    await supabase.auth.resend({ type: "signup", email: parsed.data.email });
+    return { status: "verify", message: parsed.data.email, values: { next: raw.next ?? "" } };
+  }
   if (error) {
     const message =
-      error.code === "email_not_confirmed"
-        ? "Aún no confirmas tu correo. Busca el mensaje que te enviamos y abre el enlace."
-        : error.status === 429
+      error.status === 429
           ? "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
           : "El correo o la contraseña no coinciden.";
     return { status: "error", message, values: keep(raw) };
@@ -123,9 +126,12 @@ export async function requestPasswordReset(_: FormState, fd: FormData): Promise<
     return { status: "error", fields: z.flattenError(parsed.error).fieldErrors, values: keep(raw) };
   }
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent("/cuenta/nueva-clave")}`,
   });
+  if (error?.status === 429) {
+    return { status: "error", message: "Ya te enviamos un código hace poco. Espera un minuto y vuelve a intentarlo.", values: keep(raw) };
+  }
   // Misma respuesta exista o no la cuenta, para no revelar qué correos están registrados.
   return { status: "sent", message: parsed.data.email };
 }
@@ -152,6 +158,93 @@ export async function updatePassword(_: FormState, fd: FormData): Promise<FormSt
     };
   }
   redirect("/panel");
+}
+
+/* ── Códigos de 6 dígitos ──────────────────────────────────────────────────────────────────
+   El correo trae un código que la persona escribe en la misma pestaña. A diferencia del enlace,
+   no depende del navegador en que se abra el correo ni se "gasta" si la app de correo lo visita antes. */
+
+const OTP = z
+  .string()
+  .transform((v) => v.replace(/\D/g, ""))
+  .pipe(z.string().regex(/^\d{6,10}$/, "Escribe el código completo que te llegó al correo."));
+
+const otpError = (code?: string) =>
+  code === "otp_expired"
+    ? "Ese código ya venció o no es correcto. Pide uno nuevo."
+    : code === "over_request_rate_limit" || code === "over_email_send_rate_limit"
+      ? "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+      : "El código no es correcto. Revísalo e inténtalo de nuevo.";
+
+/** Después de entrar, cada rol va a su panel (o a donde iba, si venía de una página concreta). */
+async function landing(supabase: Awaited<ReturnType<typeof createClient>>, next: string, userId?: string) {
+  if (next !== "/panel" || !userId) return next;
+  const { data: me } = await supabase.from("profiles").select("role,is_active").eq("id", userId).maybeSingle();
+  return homeFor(me?.role, me?.is_active ?? true);
+}
+
+export async function verifySignupCode(_: FormState, fd: FormData): Promise<FormState> {
+  const raw = entries(fd);
+  const parsed = z.object({ email: z.email().max(254), token: OTP }).safeParse(raw);
+  if (!parsed.success) return { status: "verify", message: raw.email, fields: z.flattenError(parsed.error).fieldErrors, values: { next: raw.next ?? "" } };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: "email" });
+  if (error) return { status: "verify", message: raw.email, fields: { token: [otpError(error.code)] }, values: { next: raw.next ?? "" } };
+  redirect(await landing(supabase, safeNext(raw.next), data.user?.id));
+}
+
+/** Reenvía el código. Responde igual exista o no la cuenta. */
+export async function resendCode(kind: "signup" | "recovery", email: string): Promise<{ ok: boolean; message: string }> {
+  const parsed = z.email().max(254).safeParse(email);
+  if (!parsed.success) return { ok: false, message: "Correo no válido." };
+  const supabase = await createClient();
+  const { error } =
+    kind === "signup"
+      ? await supabase.auth.resend({ type: "signup", email: parsed.data })
+      : await supabase.auth.resetPasswordForEmail(parsed.data, {
+          redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent("/cuenta/nueva-clave")}`,
+        });
+  if (error?.status === 429) return { ok: false, message: "Espera un minuto antes de pedir otro código." };
+  return { ok: true, message: "Te enviamos un código nuevo." };
+}
+
+export async function resetWithCode(_: FormState, fd: FormData): Promise<FormState> {
+  const raw = entries(fd);
+  const parsed = z
+    .object({ email: z.email().max(254), token: OTP, password, confirm: z.string() })
+    .refine((d) => d.password === d.confirm, { path: ["confirm"], message: "Las contraseñas no coinciden." })
+    .safeParse(raw);
+  if (!parsed.success) return { status: "sent", message: raw.email, fields: z.flattenError(parsed.error).fieldErrors };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: "recovery" });
+  if (error) return { status: "sent", message: raw.email, fields: { token: [otpError(error.code)] } };
+
+  const { error: upd } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (upd) {
+    return {
+      status: "sent",
+      message: raw.email,
+      fields: {
+        password: [upd.code === "same_password" ? "La nueva contraseña debe ser distinta de la anterior." : "No pudimos guardar la contraseña. Inténtalo de nuevo."],
+      },
+    };
+  }
+  redirect(await landing(supabase, "/panel", data.user?.id));
+}
+
+/* ── Google ─────────────────────────────────────────────────────────────────────────────── */
+
+export async function signInWithGoogle(fd: FormData) {
+  const next = safeNext(fd.get("next"));
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) redirect("/login?error=google");
+  redirect(data.url);
 }
 
 export async function signOut() {
