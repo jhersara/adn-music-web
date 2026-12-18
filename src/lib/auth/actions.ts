@@ -119,6 +119,13 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
   redirect(destination);
 }
 
+/**
+ * Destino del enlace de «Olvidé mi contraseña». La plantilla del correo reconoce esta dirección exacta
+ * y arma un enlace directo a /restablecer con el token; si no la reconoce (otro sitio que comparte el
+ * proyecto), usa el enlace estándar de Supabase y /restablecer lo reenvía a /auth/callback.
+ */
+const RESET_URL = `${SITE_URL.replace(/\/$/, "")}/restablecer`;
+
 export async function requestPasswordReset(_: FormState, fd: FormData): Promise<FormState> {
   const raw = entries(fd);
   const parsed = z.object({ email: z.email("Escribe un correo válido.").max(254) }).safeParse(raw);
@@ -127,10 +134,10 @@ export async function requestPasswordReset(_: FormState, fd: FormData): Promise<
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent("/cuenta/nueva-clave")}`,
+    redirectTo: RESET_URL,
   });
   if (error?.status === 429) {
-    return { status: "error", message: "Ya te enviamos un código hace poco. Espera un minuto y vuelve a intentarlo.", values: keep(raw) };
+    return { status: "error", message: "Ya te enviamos un correo hace poco. Espera un minuto y vuelve a intentarlo.", values: keep(raw) };
   }
   // Misma respuesta exista o no la cuenta, para no revelar qué correos están registrados.
   return { status: "sent", message: parsed.data.email };
@@ -194,7 +201,7 @@ export async function verifySignupCode(_: FormState, fd: FormData): Promise<Form
   redirect(await landing(supabase, safeNext(raw.next), data.user?.id));
 }
 
-/** Reenvía el código. Responde igual exista o no la cuenta. */
+/** Reenvía el código (registro) o el enlace (recuperación). Responde igual exista o no la cuenta. */
 export async function resendCode(kind: "signup" | "recovery", email: string): Promise<{ ok: boolean; message: string }> {
   const parsed = z.email().max(254).safeParse(email);
   if (!parsed.success) return { ok: false, message: "Correo no válido." };
@@ -203,32 +210,37 @@ export async function resendCode(kind: "signup" | "recovery", email: string): Pr
     kind === "signup"
       ? await supabase.auth.resend({ type: "signup", email: parsed.data })
       : await supabase.auth.resetPasswordForEmail(parsed.data, {
-          redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent("/cuenta/nueva-clave")}`,
+          redirectTo: RESET_URL,
         });
-  if (error?.status === 429) return { ok: false, message: "Espera un minuto antes de pedir otro código." };
-  return { ok: true, message: "Te enviamos un código nuevo." };
+  if (error?.status === 429) return { ok: false, message: "Espera un minuto antes de pedir otro correo." };
+  return { ok: true, message: kind === "signup" ? "Te enviamos un código nuevo." : "Te enviamos un enlace nuevo." };
 }
 
-export async function resetWithCode(_: FormState, fd: FormData): Promise<FormState> {
+/**
+ * Contraseña nueva desde el enlace del correo. El token se valida recién al enviar el formulario,
+ * así que abrir el enlace dos veces (algunas apps de correo lo hacen) no lo gasta.
+ */
+export async function resetWithLink(_: FormState, fd: FormData): Promise<FormState> {
   const raw = entries(fd);
   const parsed = z
-    .object({ email: z.email().max(254), token: OTP, password, confirm: z.string() })
+    .object({ token_hash: z.string().min(10).max(200), password, confirm: z.string() })
     .refine((d) => d.password === d.confirm, { path: ["confirm"], message: "Las contraseñas no coinciden." })
     .safeParse(raw);
-  if (!parsed.success) return { status: "sent", message: raw.email, fields: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) {
+    const fields = z.flattenError(parsed.error).fieldErrors;
+    if (fields.token_hash) return { status: "error", message: "expired" };
+    return { status: "error", fields };
+  }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: "recovery" });
-  if (error) return { status: "sent", message: raw.email, fields: { token: [otpError(error.code)] } };
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: parsed.data.token_hash, type: "recovery" });
+  if (error) return { status: "error", message: "expired" };
 
   const { error: upd } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (upd) {
     return {
-      status: "sent",
-      message: raw.email,
-      fields: {
-        password: [upd.code === "same_password" ? "La nueva contraseña debe ser distinta de la anterior." : "No pudimos guardar la contraseña. Inténtalo de nuevo."],
-      },
+      status: "error",
+      fields: { password: [upd.code === "same_password" ? "La nueva contraseña debe ser distinta de la anterior." : "No pudimos guardar la contraseña. Inténtalo de nuevo."] },
     };
   }
   redirect(await landing(supabase, "/panel", data.user?.id));

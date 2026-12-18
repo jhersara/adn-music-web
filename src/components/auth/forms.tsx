@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AtSign, KeyRound, LockKeyhole, MapPin, Phone, UserRound } from "lucide-react";
+import { AtSign, KeyRound, LockKeyhole, MailCheck, MapPin, Phone, UserRound } from "lucide-react";
 import {
   type FormState,
   requestPasswordReset,
   resendCode,
-  resetWithCode,
+  resetWithLink,
   signIn,
   signInWithGoogle,
   signUp,
@@ -175,36 +175,67 @@ export function LoginForm() {
   );
 }
 
-/** Paso 2 de la recuperación: código + contraseña nueva, todo en la misma pestaña. */
-function ResetWithCode({ email }: { email: string }) {
-  const [state, action] = useActionState(resetWithCode, { status: "sent", message: email } as FormState);
-  const f = state.fields ?? {};
+/** Después de pedir la recuperación: aviso de que el enlace va en camino. */
+function ResetLinkSent({ email }: { email: string }) {
   return (
-    <form action={action} noValidate className="grid gap-6">
-      <input type="hidden" name="email" value={email} />
-      <SentTo email={email}>Escríbelo aquí y elige tu contraseña nueva.</SentTo>
-      <OtpInput errors={f.token} />
-      <Field label="Contraseña nueva" name="password" type="password" icon={LockKeyhole} autoComplete="new-password" required errors={f.password} hint="Mínimo 8 caracteres, con letras y números." />
-      <Field label="Confirma la contraseña" name="confirm" type="password" icon={LockKeyhole} autoComplete="new-password" required errors={f.confirm} />
-      <SubmitButton pending="Guardando…">Guardar y entrar</SubmitButton>
+    <div role="status" className="grid gap-6">
+      <div className="flex items-start gap-4">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
+          <MailCheck size={22} aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-lg font-extrabold">Revisa tu correo</p>
+          <p className="mt-1 text-sm text-muted">
+            Si hay una cuenta con <strong className="break-all text-paper">{email}</strong>, te llegará un enlace para crear tu contraseña nueva. Vence en 1 hora.
+          </p>
+        </div>
+      </div>
       <ResendCode onResend={() => resendCode("recovery", email)} />
-    </form>
+      <Link href="/login" className="text-center text-sm font-bold text-muted hover:text-paper">
+        Volver a iniciar sesión
+      </Link>
+    </div>
   );
 }
 
 export function ForgotForm() {
   const [state, action] = useActionState(requestPasswordReset, initial);
-  if (state.status === "sent" && state.message) return <ResetWithCode email={state.message} />;
+  if (state.status === "sent" && state.message) return <ResetLinkSent email={state.message} />;
   return (
     <form action={action} noValidate className="grid gap-5">
       {state.message && <FormAlert>{state.message}</FormAlert>}
       <Field label="Correo" name="email" type="email" icon={AtSign} autoComplete="email" inputMode="email" required defaultValue={state.values?.email} errors={state.fields?.email} />
       <SubmitButton pending="Enviando…">
-        <KeyRound size={18} aria-hidden="true" /> Enviarme un código
+        <KeyRound size={18} aria-hidden="true" /> Enviarme el enlace
       </SubmitButton>
       <Link href="/login" className="text-center text-sm font-bold text-muted hover:text-paper">
         Volver a iniciar sesión
       </Link>
+    </form>
+  );
+}
+
+/** Página del enlace del correo: contraseña nueva. El token viaja oculto y se valida al guardar. */
+export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
+  const [state, action] = useActionState(resetWithLink, initial);
+  const f = state.fields ?? {};
+  if (state.message === "expired") {
+    return (
+      <div className="grid gap-5">
+        <FormAlert>Este enlace ya se usó o venció. Pide uno nuevo y ábrelo en la próxima hora.</FormAlert>
+        <Link href="/recuperar" className="btn btn-primary h-13 w-full text-[15px]">
+          Pedir un enlace nuevo
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} noValidate className="grid gap-5">
+      <input type="hidden" name="token_hash" value={tokenHash} />
+      {state.message && <FormAlert>{state.message}</FormAlert>}
+      <Field label="Contraseña nueva" name="password" type="password" icon={LockKeyhole} autoComplete="new-password" required autoFocus errors={f.password} hint="Mínimo 8 caracteres, con letras y números." />
+      <Field label="Confirma la contraseña" name="confirm" type="password" icon={LockKeyhole} autoComplete="new-password" required errors={f.confirm} />
+      <SubmitButton pending="Guardando…">Guardar y entrar</SubmitButton>
     </form>
   );
 }

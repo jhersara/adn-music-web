@@ -8,11 +8,16 @@ from pathlib import Path
 
 LOGO = "https://adnmusic.com.co/email/adn-music-logo.png"
 HERE = Path(__file__).parent
+RESET_HREF = (
+    "{{ if eq .RedirectTo `https://adnmusic.com.co/restablecer` }}"
+    "https://adnmusic.com.co/restablecer?token_hash={{ .TokenHash }}"
+    "{{ else }}{{ .ConfirmationURL }}{{ end }}"
+)
 FONT = "'Helvetica Neue',Helvetica,Arial,sans-serif"
 HEAVY = "'Arial Black','Helvetica Neue',Helvetica,Arial,sans-serif"
 
 
-def page(preheader, eyebrow, title, intro, code_label, button, outro):
+def page(preheader, eyebrow, title, intro, code_label, button, outro, href="{{ .ConfirmationURL }}"):
     code = ""
     if code_label:
         code = f"""
@@ -50,7 +55,7 @@ def page(preheader, eyebrow, title, intro, code_label, button, outro):
           <tr><td style="padding:20px 0 0;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
               <td style="background:#ff5a00;border-radius:999px;">
-                <a href="{{{{ .ConfirmationURL }}}}" style="display:inline-block;padding:15px 28px;font:800 15px/1 {FONT};color:#170800;text-decoration:none;">{button}</a>
+                <a href="{href}" style="display:inline-block;padding:15px 28px;font:800 15px/1 {FONT};color:#170800;text-decoration:none;">{button}</a>
               </td>
             </tr></table>
           </td></tr>
@@ -83,14 +88,17 @@ TEMPLATES = {
     ),
     # «Reset password»
     "recuperar-contrasena.html": dict(
-        subject="Tu código para recuperar tu contraseña de ADN Music",
-        preheader="Escribe este código de 6 dígitos para crear una contraseña nueva.",
+        subject="Recupera tu contraseña de ADN Music",
+        preheader="Pulsa el enlace para crear una contraseña nueva.",
         eyebrow="Recuperar acceso",
         title="Crea una contraseña nueva",
-        intro="Recibimos una solicitud para cambiar la contraseña de tu cuenta. Escribe este código en la página y elige tu contraseña nueva.",
-        code_label="Tu código",
-        button="Cambiar mi contraseña",
+        intro="Recibimos una solicitud para cambiar la contraseña de tu cuenta. Pulsa el botón y elige tu contraseña nueva. El enlace vence en 1 hora.",
+        code_label=None,
+        button="Crear contraseña nueva",
         outro="Si no pediste este cambio, ignora este correo. Tu contraseña actual sigue funcionando.",
+        # Para adnmusic.com.co: enlace directo a /restablecer, que valida el token solo al guardar.
+        # Para cualquier otro sitio del mismo proyecto: el enlace estándar de Supabase.
+        href=RESET_HREF,
     ),
     # «Magic link» (entrar sin contraseña)
     "entrar-con-codigo.html": dict(

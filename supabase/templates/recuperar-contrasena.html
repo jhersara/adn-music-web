@@ -7,7 +7,7 @@
 <title>Crea una contraseña nueva</title>
 </head>
 <body style="margin:0;padding:0;background:#f7f4ee;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Escribe este código de 6 dígitos para crear una contraseña nueva.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Pulsa el enlace para crear una contraseña nueva.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f4ee;">
   <tr><td align="center" style="padding:32px 14px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
@@ -19,20 +19,11 @@
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr><td style="font:800 12px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#ff5a00;">Recuperar acceso</td></tr>
           <tr><td style="padding:14px 0 0;font:900 30px/1.05 'Arial Black','Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:-0.5px;text-transform:uppercase;color:#070707;">Crea una contraseña nueva</td></tr>
-          <tr><td style="padding:16px 0 0;font:400 16px/1.6 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#3d3a36;">Recibimos una solicitud para cambiar la contraseña de tu cuenta. Escribe este código en la página y elige tu contraseña nueva.</td></tr>
-              <tr><td style="padding:28px 0 6px;font:700 12px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#77736d;">Tu código</td></tr>
-              <tr><td style="padding:8px 0 0;">
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-                  <td align="center" style="background:#f7f4ee;border:1px solid #e6dfd2;border-radius:18px;padding:22px 12px;font:800 40px/1 'SFMono-Regular',Menlo,Consolas,'Courier New',monospace;letter-spacing:12px;color:#070707;">{{ .Token }}</td>
-                </tr></table>
-              </td></tr>
-              <tr><td style="padding:12px 0 0;font:400 13px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#77736d;">Vence en 1 hora. Escríbelo en la página donde lo pediste.</td></tr>
-              <tr><td style="padding:28px 0 0;"><div style="height:1px;background:#ece6db;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
-              <tr><td style="padding:24px 0 0;font:400 15px/1.6 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#3d3a36;">¿Prefieres un clic? También puedes usar este botón:</td></tr>
+          <tr><td style="padding:16px 0 0;font:400 16px/1.6 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#3d3a36;">Recibimos una solicitud para cambiar la contraseña de tu cuenta. Pulsa el botón y elige tu contraseña nueva. El enlace vence en 1 hora.</td></tr>
           <tr><td style="padding:20px 0 0;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
               <td style="background:#ff5a00;border-radius:999px;">
-                <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 28px;font:800 15px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#170800;text-decoration:none;">Cambiar mi contraseña</a>
+                <a href="{{ if eq .RedirectTo `https://adnmusic.com.co/restablecer` }}https://adnmusic.com.co/restablecer?token_hash={{ .TokenHash }}{{ else }}{{ .ConfirmationURL }}{{ end }}" style="display:inline-block;padding:15px 28px;font:800 15px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#170800;text-decoration:none;">Crear contraseña nueva</a>
               </td>
             </tr></table>
           </td></tr>
