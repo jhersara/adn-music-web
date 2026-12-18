@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Music2, Plus, Search, Star } from "lucide-react";
+import { Guitar, Music2, Plus, Search, Star } from "lucide-react";
+import { type Instrument, INSTRUMENT_FIELDS, instrumentOf } from "@/lib/instruments";
 import { Badge, EmptyState, PageHeader, Skeleton, Table } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/guard";
 import { CATEGORY_OPTIONS, MODE_OPTIONS, labelOf, money, number } from "@/lib/admin/shared";
@@ -17,6 +18,7 @@ type Row = {
   slug: string | null;
   image_url: string | null;
   category: string;
+  instrument: string | null;
   mode: string;
   price: number;
   currency: string;
@@ -43,7 +45,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
 
   let query = supabase
     .from("courses")
-    .select("id,title,slug,image_url,category,mode,price,currency,status,ownership,featured,lessons_count,enrollments(count)")
+    .select("id,title,slug,image_url,category,instrument,mode,price,currency,status,ownership,featured,lessons_count,enrollments(count)")
     .order("sort_order")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -55,9 +57,10 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
   if (estado !== "maestros") query = query.neq("status", "draft");
   if (q) query = query.ilike("title", `%${q.replace(/[%_]/g, "")}%`);
 
-  const [{ data, error }, { count: pending }] = await Promise.all([
+  const [{ data, error }, { count: pending }, { data: instruments }] = await Promise.all([
     query.returns<Row[]>(),
     supabase.from("courses").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
+    supabase.from("instruments").select(INSTRUMENT_FIELDS).returns<Instrument[]>(),
   ]);
   if (error) {
     return <p role="alert" className="text-sm text-danger">No se pudieron cargar los cursos.</p>;
@@ -148,7 +151,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
                       {c.title}
                     </Link>
                     <p className="flex items-center gap-1.5 text-xs text-muted">
-                      {labelOf(CATEGORY_OPTIONS, c.category)}
+                      {instrumentOf(c, instruments ?? [])?.name ?? labelOf(CATEGORY_OPTIONS, c.category)}
                       {c.featured && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -184,9 +187,14 @@ export default function CoursesPage(props: PageProps<"/admin/cursos">) {
         title="Cursos"
         description="Crea, edita y publica los cursos del catálogo. Aquí también revisas los cursos que envían los maestros."
         actions={
-          <Link href="/admin/cursos/nuevo" className="btn btn-primary btn-sm">
-            <Plus size={16} aria-hidden="true" /> Nuevo curso
-          </Link>
+          <>
+            <Link href="/admin/cursos/instrumentos" className="btn btn-ghost btn-sm">
+              <Guitar size={16} aria-hidden="true" /> Instrumentos
+            </Link>
+            <Link href="/admin/cursos/nuevo" className="btn btn-primary btn-sm">
+              <Plus size={16} aria-hidden="true" /> Nuevo curso
+            </Link>
+          </>
         }
       />
       <Suspense fallback={<Skeleton className="h-96" />}>

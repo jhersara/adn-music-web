@@ -6,7 +6,8 @@ import { BrandMark } from "@/components/brand";
 import { courseImage } from "@/components/catalog/course-card";
 import { ScrollRow } from "@/components/home/scroll-row";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
-import { type Course, formatPrice, labelFor } from "@/lib/courses";
+import { type Course, courseLabel, formatPrice, labelFor } from "@/lib/courses";
+import { getInstruments } from "@/lib/instruments";
 import { SECTION_DEFAULTS, type HomeSections, type PlanCard } from "@/lib/home-sections";
 import { safeHref } from "@/lib/homepage";
 import { initials, type PublicTeacher } from "@/lib/teachers-public";
@@ -91,8 +92,9 @@ function priceLabel(c: Course) {
   return Number(c.price) === 0 ? "Gratis" : formatPrice(Number(c.price), c.currency);
 }
 
-export function FeaturedCourses({ courses, content, title }: { courses: Course[]; content: HomeSections["courses"]; title: ReactNode }) {
+export async function FeaturedCourses({ courses, content, title }: { courses: Course[]; content: HomeSections["courses"]; title: ReactNode }) {
   if (!courses.length) return null;
+  const instruments = await getInstruments();
   const free = 3 - courses.length;
   return (
     <section className="container-page pb-24 md:pb-32" aria-labelledby="t-destacados">
@@ -127,7 +129,7 @@ export function FeaturedCourses({ courses, content, title }: { courses: Course[]
                 <div className="mt-5 flex items-start justify-between gap-4">
                   <div>
                     <p className="text-xs font-bold text-muted uppercase">
-                      {labelFor.category(c.category)} · {labelFor.level(c.level)}
+                      {courseLabel(c, instruments)} · {labelFor.level(c.level)}
                     </p>
                     <h3 className="display mt-2 text-[1.75rem] leading-[0.95] transition-colors group-hover:text-brand">{c.title}</h3>
                     <p className="mt-2 flex items-baseline gap-2 font-bold">

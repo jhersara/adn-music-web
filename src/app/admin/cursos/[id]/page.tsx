@@ -145,10 +145,13 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
 
 async function DataTab({ course, defaultRate }: { course: CourseRow; defaultRate: number }) {
   const { supabase } = await requireAdmin();
-  const { data: teachers } = await supabase.from("profiles").select("id,name").eq("role", "teacher").eq("is_active", true).order("name");
+  const [{ data: teachers }, { data: instruments }] = await Promise.all([
+    supabase.from("profiles").select("id,name").eq("role", "teacher").eq("is_active", true).order("name"),
+    supabase.from("instruments").select("slug,name,category,visible").order("sort_order").order("name"),
+  ]);
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
-      <CourseForm course={course} teachers={teachers ?? []} />
+      <CourseForm course={course} teachers={teachers ?? []} instruments={instruments ?? []} />
       <div className="grid gap-6 lg:sticky lg:top-8">
         <Card>
           <CardHeader title="Portada" />

@@ -8,13 +8,11 @@ export const metadata: Metadata = { title: "Nuevo curso" };
 
 async function NewCourse() {
   const { supabase } = await requireAdmin();
-  const { data: teachers } = await supabase
-    .from("profiles")
-    .select("id,name")
-    .eq("role", "teacher")
-    .eq("is_active", true)
-    .order("name");
-  return <CourseForm teachers={teachers ?? []} />;
+  const [{ data: teachers }, { data: instruments }] = await Promise.all([
+    supabase.from("profiles").select("id,name").eq("role", "teacher").eq("is_active", true).order("name"),
+    supabase.from("instruments").select("slug,name,category,visible").order("sort_order").order("name"),
+  ]);
+  return <CourseForm teachers={teachers ?? []} instruments={instruments ?? []} />;
 }
 
 export default function NewCoursePage() {

@@ -129,7 +129,20 @@ export async function saveCourse(
   const id = fd.get("id") ? String(fd.get("id")) : null;
   if (id && !uuid.safeParse(id).success) return denied();
 
-  const parsed = courseSchema.safeParse(readCourse(fd));
+  // El instrumento se elige de la lista del panel (Cursos → Instrumentos); la categoría sale de él.
+  const instSlug = String(fd.get("instrument") ?? "").trim();
+  let category = "other";
+  if (instSlug) {
+    const { data: inst } = await admin.supabase
+      .from("instruments")
+      .select("slug,category")
+      .eq("slug", instSlug)
+      .maybeSingle<{ slug: string; category: string | null }>();
+    if (!inst) return invalid({ instrument: ["Elige un instrumento de la lista."] });
+    category = inst.category ?? "other";
+  }
+
+  const parsed = courseSchema.safeParse({ ...readCourse(fd), category, instrument: instSlug });
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors);
   const values = parsed.data;
 

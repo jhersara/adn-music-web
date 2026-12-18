@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { type Instrument, instrumentOf } from "@/lib/instruments";
 
 export type Course = {
   id: string;
@@ -96,17 +97,19 @@ const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "
 
 export type CatalogFilters = { instrumento?: string; modo?: string; nivel?: string; q?: string };
 
-export function filterCourses(courses: Course[], f: CatalogFilters) {
-  const cat = INSTRUMENTS.find((i) => i.slug === f.instrumento)?.category;
+/** Nombre del instrumento de un curso (el del panel; si no tiene, el de su categoría). */
+export const courseLabel = (c: Course, instruments: Instrument[]) => instrumentOf(c, instruments)?.name ?? labelFor.category(c.category);
+
+export function filterCourses(courses: Course[], f: CatalogFilters, instruments: Instrument[]) {
   const mode = MODES.find((m) => m.slug === f.modo)?.value;
   const level = LEVELS.find((l) => l.slug === f.nivel)?.value;
   const q = f.q ? normalize(f.q.trim()).slice(0, 80) : "";
   return courses.filter(
     (c) =>
-      (!cat || c.category === cat) &&
+      (!f.instrumento || instrumentOf(c, instruments)?.slug === f.instrumento) &&
       (!mode || c.mode === mode) &&
       (!level || c.level === level || c.level === "all") &&
-      (!q || normalize(`${c.title} ${c.short_description ?? ""} ${c.instrument ?? ""}`).includes(q)),
+      (!q || normalize(`${c.title} ${c.short_description ?? ""} ${courseLabel(c, instruments)}`).includes(q)),
   );
 }
 

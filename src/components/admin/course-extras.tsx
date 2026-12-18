@@ -15,11 +15,16 @@ export function CoverUploader({
   imageUrl,
   upload = uploadCourseCover,
   remove = removeCourseCover,
+  noun = "portada",
+  hint = "JPG, PNG o WebP, máximo 4 MB. Recomendado: horizontal 1600 × 1200.",
 }: {
   id: string;
   imageUrl: string | null;
   upload?: Action;
   remove?: Action;
+  /** Cómo se llama la imagen en los textos ("portada", "foto"). */
+  noun?: string;
+  hint?: string;
 }) {
   const [preview, setPreview] = useState<string | null>(null);
   const shown = preview ?? imageUrl;
@@ -31,15 +36,15 @@ export function CoverUploader({
           // La vista previa local es un blob; la guardada pasa por next/image.
           preview ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Vista previa de la portada" className="size-full object-cover" />
+            <img src={preview} alt={`Vista previa de la ${noun}`} className="size-full object-cover" />
           ) : (
-            <Image src={shown} alt="Portada actual del curso" fill sizes="(min-width: 1024px) 360px, 100vw" className="object-cover" />
+            <Image src={shown} alt={`${noun[0].toUpperCase()}${noun.slice(1)} actual`} fill sizes="(min-width: 1024px) 360px, 100vw" className="object-cover" />
           )
         ) : (
           <div className="grid size-full place-items-center text-center text-sm text-muted">
             <span className="grid justify-items-center gap-2">
               <Music2 size={28} aria-hidden="true" className="text-muted-2" />
-              Sin portada
+              Sin {noun}
             </span>
           </div>
         )}
@@ -50,7 +55,7 @@ export function CoverUploader({
           <div className="grid gap-3">
             <input type="hidden" name="id" value={id} />
             <label htmlFor="cover" className="text-sm font-semibold">
-              {imageUrl ? "Cambiar portada" : "Subir portada"}
+              {imageUrl ? `Cambiar ${noun}` : `Subir ${noun}`}
             </label>
             <input
               id="cover"
@@ -66,11 +71,11 @@ export function CoverUploader({
               className="block w-full text-sm text-muted file:mr-3 file:rounded-full file:border file:border-line-strong file:bg-surface file:px-4 file:py-2 file:text-sm file:font-semibold file:text-paper hover:file:border-paper"
             />
             <p id="cover-hint" className="text-xs text-muted">
-              JPG, PNG o WebP, máximo 4 MB. Recomendado: horizontal 1600 × 1200.
+              {hint}
             </p>
             {preview && (
               <Submit pending="Subiendo…">
-                <ImageUp size={16} aria-hidden="true" /> Guardar portada
+                <ImageUp size={16} aria-hidden="true" /> Guardar {noun}
               </Submit>
             )}
           </div>
@@ -82,8 +87,8 @@ export function CoverUploader({
           {() => (
             <>
               <input type="hidden" name="id" value={id} />
-              <ConfirmSubmit question="¿Quitar la portada de este curso?">
-                <Trash2 size={14} aria-hidden="true" /> Quitar portada
+              <ConfirmSubmit question={`¿Quitar la ${noun}?`}>
+                <Trash2 size={14} aria-hidden="true" /> Quitar {noun}
               </ConfirmSubmit>
             </>
           )}

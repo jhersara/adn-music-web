@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { CourseCover, courseImage } from "@/components/catalog/course-card";
 import { alternates, jsonLd, openGraph, SITE_URL } from "@/lib/seo";
 import { LANDINGS } from "@/lib/landings";
+import { getInstruments, instrumentOf } from "@/lib/instruments";
 import { CheckoutForm } from "@/components/catalog/checkout-form";
 import { type Course, formatPrice, getCourseBySlug, getCourseSlugById, labelFor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
@@ -140,7 +141,9 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
     notFound();
   }
 
-  const landing = LANDINGS.find((l) => l.category === course.category);
+  const instrument = instrumentOf(course, await getInstruments());
+  const landing = LANDINGS.find((l) => l.category === (instrument ? instrument.category : course.category));
+  const label = instrument?.name ?? labelFor.category(course.category);
   const facts = [
     { icon: course.mode === "recorded" ? PlayCircle : Radio, label: "Formato", value: labelFor.mode(course.mode) },
     { icon: Layers, label: "Nivel", value: labelFor.level(course.level) },
@@ -154,10 +157,10 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
       <div>
         {landing ? (
           <Link href={`/clases/${landing.slug}`} className="text-sm font-bold text-brand hover:underline">
-            {labelFor.category(course.category)}
+            {label}
           </Link>
         ) : (
-          <p className="text-sm font-bold text-brand">{labelFor.category(course.category)}</p>
+          <p className="text-sm font-bold text-brand">{label}</p>
         )}
         <h1 className="display mt-3 text-[clamp(2.25rem,6.5vw,4.5rem)]">{course.title}</h1>
         {course.short_description && <p className="mt-6 max-w-2xl text-lg text-muted">{course.short_description}</p>}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ActionForm, Select, Submit, TextArea, TextInput, Toggle } from "@/components/admin/form";
 import { saveCourse } from "@/lib/admin/course-actions";
-import { CATEGORY_OPTIONS, CURRENCIES, LEVEL_OPTIONS, MODE_OPTIONS, slugify } from "@/lib/admin/shared";
+import { CURRENCIES, LEVEL_OPTIONS, MODE_OPTIONS, slugify } from "@/lib/admin/shared";
 
 export type CourseFormValues = {
   id?: string;
@@ -59,14 +59,22 @@ function Section({ title, description, children }: { title: string; description?
   );
 }
 
+export type InstrumentOption = { slug: string; name: string; category: string | null; visible: boolean };
+
 export function CourseForm({
   course,
   teachers,
+  instruments,
 }: {
   course?: CourseFormValues;
   teachers: { id: string; name: string }[];
+  instruments: InstrumentOption[];
 }) {
   const c = course ?? EMPTY;
+  // Instrumento actual: el elegido o, en cursos de antes, el de su categoría.
+  const currentInstrument = course
+    ? (instruments.find((i) => i.slug === c.instrument) ?? (c.category === "other" ? undefined : instruments.find((i) => i.category === c.category)))?.slug ?? ""
+    : (instruments.find((i) => i.visible)?.slug ?? "");
   const [title, setTitle] = useState(c.title);
   const [slugTouched, setSlugTouched] = useState(Boolean(c.id));
   const [slug, setSlug] = useState(c.slug ?? "");
@@ -124,8 +132,25 @@ export function CourseForm({
           </Section>
 
           <Section title="Clasificación" description="Sirve para los filtros del catálogo.">
-            <Select name="category" label="Instrumento o área" state={state} defaultValue={c.category} options={CATEGORY_OPTIONS} />
-            <TextInput name="instrument" label="Detalle (opcional)" state={state} defaultValue={c.instrument ?? ""} placeholder="Ej. Piano clásico" />
+            <Select
+              name="instrument"
+              label="Instrumento"
+              state={state}
+              defaultValue={currentInstrument}
+              options={[
+                ...instruments.map((i) => ({ value: i.slug, label: i.visible ? i.name : `${i.name} (oculto)` })),
+                { value: "", label: "Ninguno (Otro)" },
+              ]}
+              hint={
+                <>
+                  ¿Falta uno?{" "}
+                  <a href="/admin/cursos/instrumentos" target="_blank" className="font-semibold text-paper underline">
+                    Agrégalo en Instrumentos
+                  </a>
+                  .
+                </>
+              }
+            />
             <Select name="level" label="Nivel" state={state} defaultValue={c.level} options={LEVEL_OPTIONS} />
             <Select name="mode" label="Modalidad" state={state} defaultValue={c.mode} options={MODE_OPTIONS} />
             <TextInput name="duration" label="Duración" state={state} defaultValue={c.duration ?? ""} placeholder="Ej. 8 semanas · 2 clases por semana" />
