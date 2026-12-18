@@ -232,6 +232,7 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
   return (
     <form action={action} noValidate className="grid gap-5">
       <input type="hidden" name="token_hash" value={tokenHash} />
+      {state.values?.verified === "1" && <input type="hidden" name="verified" value="1" />}
       {state.message && <FormAlert>{state.message}</FormAlert>}
       <Field label="Contraseña nueva" name="password" type="password" icon={LockKeyhole} autoComplete="new-password" required autoFocus errors={f.password} hint="Mínimo 8 caracteres, con letras y números." />
       <Field label="Confirma la contraseña" name="confirm" type="password" icon={LockKeyhole} autoComplete="new-password" required errors={f.confirm} />

@@ -233,17 +233,28 @@ export async function resetWithLink(_: FormState, fd: FormData): Promise<FormSta
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ token_hash: parsed.data.token_hash, type: "recovery" });
-  if (error) return { status: "error", message: "expired" };
+  let userId: string | undefined;
+  // Si un intento anterior ya validó el enlace (y falló después, por ejemplo por repetir la contraseña),
+  // el enlace está gastado pero la sesión ya existe: seguimos con ella en vez de decir que venció.
+  if (raw.verified === "1") {
+    const { data } = await supabase.auth.getClaims();
+    userId = data?.claims?.sub;
+  }
+  if (!userId) {
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: parsed.data.token_hash, type: "recovery" });
+    if (error) return { status: "error", message: "expired" };
+    userId = data.user?.id;
+  }
 
   const { error: upd } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (upd) {
     return {
       status: "error",
-      fields: { password: [upd.code === "same_password" ? "La nueva contraseña debe ser distinta de la anterior." : "No pudimos guardar la contraseña. Inténtalo de nuevo."] },
+      values: { verified: "1" },
+      fields: { password: [upd.code === "same_password" ? "Esa es tu contraseña actual. Elige una distinta." : "No pudimos guardar la contraseña. Inténtalo de nuevo."] },
     };
   }
-  redirect(await landing(supabase, "/panel", data.user?.id));
+  redirect(await landing(supabase, "/panel", userId));
 }
 
 /* ── Google ─────────────────────────────────────────────────────────────────────────────── */

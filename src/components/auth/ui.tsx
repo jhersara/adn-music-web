@@ -157,7 +157,10 @@ export function GoogleButton({ action, next }: { action: (fd: FormData) => Promi
  * Código de verificación en casillas. Acepta pegar el código completo y escribe en un campo oculto
  * `token`, que es el que viaja con el formulario.
  */
-export function OtpInput({ length = 6, errors, autoSubmit = false }: { length?: number; errors?: string[]; autoSubmit?: boolean }) {
+/** Largo del código: debe coincidir con «Email OTP Length» en Supabase (Authentication → Email). */
+const OTP_LENGTH = Number(process.env.NEXT_PUBLIC_OTP_LENGTH) || 6;
+
+export function OtpInput({ length = OTP_LENGTH, errors, autoSubmit = false }: { length?: number; errors?: string[]; autoSubmit?: boolean }) {
   const [digits, setDigits] = useState<string[]>(() => Array(length).fill(""));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const hidden = useRef<HTMLInputElement>(null);
@@ -201,7 +204,7 @@ export function OtpInput({ length = 6, errors, autoSubmit = false }: { length?: 
     <fieldset className="grid gap-3">
       <legend className="mb-3 text-sm font-bold">Código de verificación</legend>
       <input ref={hidden} type="hidden" name="token" value={value} />
-      <div className="grid grid-cols-6 gap-2 sm:gap-3">
+      <div className="grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}>
         {digits.map((d, i) => (
           <input
             key={i}
