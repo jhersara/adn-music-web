@@ -70,32 +70,8 @@ export default async function TeachersPage() {
 
         {list.length ? (
           <>
-            {/* Line-up: los nombres como en un cartel de festival */}
-            <div className="container-page pt-16 md:pt-24">
-              <section className="rounded-[32px] bg-brand p-7 pt-9 text-on-brand md:p-12" aria-labelledby="t-lineup">
-                <h2 id="t-lineup" className="text-xs font-extrabold tracking-[0.16em] uppercase">
-                  Line-up de maestros
-                </h2>
-                <ul className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t-2 border-dashed border-on-brand/30 pt-8">
-                  {list.map((t, i) => (
-                    <li key={t.teacher.id} className="flex items-baseline gap-x-5">
-                      <Link href={t.href} className="group inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <span className="display text-[clamp(1.9rem,5vw,3.75rem)] leading-[0.9] transition-colors group-hover:text-paper">{t.teacher.name}</span>
-                        <span className="text-xs font-extrabold tracking-[0.12em] uppercase opacity-75">{t.teacher.specialty || "Maestro de música"}</span>
-                      </Link>
-                      {i < list.length - 1 && (
-                        <span aria-hidden="true" className="text-2xl opacity-60">
-                          ✦
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
-
             {/* Tarjetas con el disco */}
-            <section className="py-24 md:py-32" aria-labelledby="t-conoce">
+            <section className="pt-16 pb-24 md:pt-24 md:pb-32" aria-labelledby="t-conoce">
               <div className="container-page flex flex-col justify-between gap-6 md:flex-row md:items-end">
                 <div>
                   <Eyebrow>Conócelos</Eyebrow>
