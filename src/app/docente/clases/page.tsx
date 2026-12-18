@@ -107,7 +107,7 @@ async function Classes() {
 export default function TeacherClassesPage() {
   return (
     <>
-      <h1 className="display mb-10 text-[clamp(2.2rem,6vw,3.8rem)]">Mis clases</h1>
+      <h1 className="mb-10 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Mis clases</h1>
       <Suspense fallback={<div className="h-60 animate-pulse rounded-3xl bg-surface" />}>
         <Classes />
       </Suspense>

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
 import { AnnouncementActions, HomepageForm, NewAnnouncement, type Announcement, type Homepage } from "@/components/admin/site";
+import { HomeSectionsForm } from "@/components/admin/home-sections-form";
 import { Badge, Card, CardHeader, PageHeader, Skeleton } from "@/components/admin/ui";
+import { readSections } from "@/lib/home-sections";
 import { requireAdmin } from "@/lib/admin/guard";
 import { date } from "@/lib/admin/shared";
 
@@ -14,6 +16,26 @@ function announcementState(a: Announcement) {
   if (a.ends_at && new Date(a.ends_at).getTime() < now) return { label: "Terminado", tone: "neutral" as const };
   if (a.starts_at && new Date(a.starts_at).getTime() > now) return { label: "Programado", tone: "brand" as const };
   return { label: "Visible", tone: "success" as const };
+}
+
+/** Textos, tarjetas y fotos de las secciones nuevas del inicio. */
+async function SectionsEditor() {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("homepage_configs").select("sections").eq("key", "main").maybeSingle<{ sections: unknown }>();
+  return (
+    <Card className="mt-8">
+      <CardHeader title="Tarjetas y secciones del inicio" />
+      <div className="p-5 md:p-6">
+        {error ? (
+          <p className="text-sm text-muted">
+            La edición de estas secciones aún no está activada en la base de datos. Mientras tanto, el inicio usa los textos y fotos por defecto.
+          </p>
+        ) : (
+          <HomeSectionsForm sections={readSections(data?.sections)} />
+        )}
+      </div>
+    </Card>
+  );
 }
 
 async function SiteEditor() {
@@ -67,7 +89,7 @@ export default function SitePage() {
     <>
       <PageHeader
         title="Sitio web"
-        description="Textos de la página de inicio, secciones visibles y anuncios."
+        description="Textos, tarjetas y fotos de la página de inicio, secciones visibles y anuncios."
         actions={
           <a href="/" target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
             Ver el inicio <ExternalLink size={14} aria-hidden="true" />
@@ -76,6 +98,9 @@ export default function SitePage() {
       />
       <Suspense fallback={<Skeleton className="h-[600px]" />}>
         <SiteEditor />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="mt-8 h-[400px]" />}>
+        <SectionsEditor />
       </Suspense>
     </>
   );

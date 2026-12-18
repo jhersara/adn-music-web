@@ -60,7 +60,7 @@ async function AssignmentDetail({ params }: { params: PageProps<"/docente/tareas
       <Link href={`/docente/tareas?curso=${a.course_id}`} className="text-sm font-bold text-muted hover:text-paper">← Tareas</Link>
       <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="display text-[clamp(2rem,6vw,3.4rem)]">{a.title}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">{a.title}</h1>
           <p className="mt-2 text-muted">
             {a.course?.title} · {SUBMISSION_LABELS[a.submission_type] ?? a.submission_type} · nota máxima {a.max_score}
             {a.due_at ? ` · entrega hasta ${dateTime(a.due_at)}` : ""} · <span className={`font-bold ${tone}`}>{label}</span>

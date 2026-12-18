@@ -5,6 +5,7 @@ import { z } from "zod";
 import { adminOrNull } from "./guard";
 import { dbError, denied, invalid, ok } from "./errors";
 import { CURRENCIES, type ActionState } from "./shared";
+import { SECTION_DEFAULTS, isAllowedLink, isAllowedPhoto, type HomeSections } from "@/lib/home-sections";
 
 const text = (min: number, max: number) =>
   z.string().trim().min(min, `Usa entre ${min} y ${max} caracteres.`).max(max, `Usa entre ${min} y ${max} caracteres.`);
@@ -153,4 +154,80 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
   updateTag("settings");
   refresh();
   return ok("Ajustes guardados.");
+}
+
+/* ───────── Secciones nuevas del inicio (tarjetas, formas de aprender, maestros, programas) ───────── */
+
+/** Límite de caracteres por tipo de campo (la última parte del nombre). */
+const LIMITS: Record<string, number> = {
+  eyebrow: 40,
+  title: 80,
+  body: 300,
+  name: 40,
+  note: 90,
+  points: 300,
+  price: 30,
+  per: 30,
+  cta: 40,
+  kicker: 40,
+  href: 300,
+  photo: 600,
+};
+
+/** Recorre la forma de los valores por defecto y lee cada campo del formulario (p. ej. plans.cards.1.price). */
+function readShape(base: unknown, fd: FormData, path: string, errors: Record<string, string[]>): unknown {
+  if (Array.isArray(base)) return base.map((item, i) => readShape(item, fd, `${path}.${i}`, errors));
+  if (typeof base === "object" && base !== null) {
+    return Object.fromEntries(Object.entries(base).map(([k, v]) => [k, readShape(v, fd, path ? `${path}.${k}` : k, errors)]));
+  }
+  if (typeof base === "boolean") return fd.get(path) === "on";
+  const value = String(fd.get(path) ?? "").replace(/\r\n/g, "\n").trim();
+  const key = path.split(".").pop() ?? "";
+  const max = LIMITS[key] ?? 120;
+  if (value.length > max) errors[path] = [`Usa máximo ${max} caracteres.`];
+  else if (key === "href" && !isAllowedLink(value)) errors[path] = ["Usa una ruta como /cursos o un enlace https://"];
+  else if (key === "photo" && !isAllowedPhoto(value)) errors[path] = ["Sube la foto de nuevo."];
+  else if (key === "mode" && !["recorded", "live", "none"].includes(value)) errors[path] = ["Elige una opción."];
+  else if (key === "title" && !path.includes(".items.") && value.length < 2) errors[path] = ["Escribe un título."];
+  return value;
+}
+
+export async function saveHomeSections(_: ActionState, fd: FormData): Promise<ActionState> {
+  const admin = await adminOrNull();
+  if (!admin) return denied();
+  const errors: Record<string, string[]> = {};
+  const sections = readShape(SECTION_DEFAULTS, fd, "", errors) as HomeSections;
+  if (Object.keys(errors).length) return invalid(errors);
+  const { error } = await admin.supabase
+    .from("homepage_configs")
+    .update({ sections, updated_at: new Date().toISOString() })
+    .eq("key", "main");
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    return { status: "error", message: "Falta activar la edición de estas secciones en la base de datos.", at: Date.now() };
+  }
+  if (error) return dbError(error);
+  updateTag("homepage");
+  return ok("Secciones actualizadas. Los cambios ya están en el sitio.");
+}
+
+const SITE_IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
+
+/** Sube una foto para las tarjetas del inicio y devuelve su dirección pública. */
+export async function uploadSiteImage(fd: FormData): Promise<{ url?: string; error?: string }> {
+  const admin = await adminOrNull();
+  if (!admin) return { error: "Tu sesión expiró o no tiene permisos de administrador." };
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Elige una imagen." };
+  const ext = SITE_IMAGE_TYPES[file.type];
+  if (!ext) return { error: "Usa una imagen JPG, PNG, WebP o AVIF." };
+  if (file.size > 4 * 1024 * 1024) return { error: "La imagen pesa más de 4 MB. Redúcela e inténtalo de nuevo." };
+  const path = `site/home-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const { error } = await admin.supabase.storage
+    .from("course-media")
+    .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+  if (error) {
+    console.error("[admin] subida de foto del inicio", error.message);
+    return { error: "No se pudo subir la imagen. Inténtalo de nuevo." };
+  }
+  return { url: admin.supabase.storage.from("course-media").getPublicUrl(path).data.publicUrl };
 }

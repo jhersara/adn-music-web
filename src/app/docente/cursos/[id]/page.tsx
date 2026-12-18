@@ -62,7 +62,7 @@ async function Editor({ params, searchParams }: PageProps<"/docente/cursos/[id]"
           </Link>
         )}
       </div>
-      <h1 className="display mb-4 text-[clamp(2rem,6vw,3.5rem)]">{course.title}</h1>
+      <h1 className="mb-4 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">{course.title}</h1>
       <p className="mb-8 max-w-2xl text-muted">{s.help}</p>
 
       {course.status === "changes_requested" && course.review_notes && (

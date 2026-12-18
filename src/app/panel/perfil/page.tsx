@@ -27,7 +27,7 @@ async function Profile() {
 export default function ProfilePage() {
   return (
     <>
-      <h1 className="display mb-10 text-[clamp(2.2rem,6vw,3.8rem)]">Mi perfil</h1>
+      <h1 className="mb-10 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Mi perfil</h1>
       <Suspense fallback={<div className="h-96 max-w-2xl animate-pulse rounded-3xl bg-surface" />}>
         <Profile />
       </Suspense>

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { readSections, type HomeSections } from "@/lib/home-sections";
 
 export type HomeConfig = {
   hero_title: string;
@@ -43,18 +44,21 @@ export const HOME_DEFAULTS: HomeConfig = {
 };
 
 /** Configuración del inicio que edita el panel (Sitio web). Se invalida con la etiqueta "homepage". */
-export async function getHomepage(): Promise<{ config: HomeConfig; announcements: PublicAnnouncement[] }> {
+export async function getHomepage(): Promise<{ config: HomeConfig; sections: HomeSections; announcements: PublicAnnouncement[] }> {
   "use cache";
   cacheLife("minutes");
   cacheTag("homepage");
   const supabase = createPublicClient();
-  const [home, ann] = await Promise.all([
+  const [home, extra, ann] = await Promise.all([
     supabase.from("homepage_configs").select(Object.keys(HOME_DEFAULTS).join(",")).eq("key", "main").maybeSingle(),
+    // Aparte: si la columna aún no existe, el resto del inicio sigue funcionando con los valores por defecto.
+    supabase.from("homepage_configs").select("sections").eq("key", "main").maybeSingle<{ sections: unknown }>(),
     // RLS ya filtra los anuncios activos y dentro de sus fechas.
     supabase.from("announcements").select("id,title,body,link_label,link_url").order("sort_order").order("created_at", { ascending: false }).limit(1),
   ]);
   return {
     config: { ...HOME_DEFAULTS, ...((home.data as Partial<HomeConfig> | null) ?? {}) },
+    sections: readSections(extra.error ? null : extra.data?.sections),
     announcements: (ann.data ?? []) as PublicAnnouncement[],
   };
 }

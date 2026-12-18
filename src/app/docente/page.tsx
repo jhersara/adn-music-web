@@ -28,7 +28,7 @@ async function Overview() {
 
   return (
     <>
-      <h1 className="display text-[clamp(2.5rem,8vw,5rem)]">Hola{firstName ? `, ${firstName}` : ""}.</h1>
+      <h1 className="text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Hola{firstName ? `, ${firstName}` : ""}.</h1>
       {missing.length > 0 && (
         <Link href="/docente/perfil" className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-brand/40 bg-brand-soft p-4 text-sm">
           <span>Completa tu perfil ({missing.join(", ")}) para poder enviar evidencias de clase y recibir pagos.</span>

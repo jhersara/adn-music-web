@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   ExternalLink,
+  FolderOpen,
   GraduationCap,
   HeartHandshake,
   LayoutDashboard,
@@ -21,6 +22,8 @@ import {
   Settings,
   Star,
   TicketPercent,
+  TrendingUp,
+  UserRound,
   Users,
   Video,
   WalletCards,
@@ -28,7 +31,7 @@ import {
 } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 
-const GROUPS = [
+const ADMIN = [
   {
     title: "General",
     items: [
@@ -81,35 +84,102 @@ const GROUPS = [
   },
 ];
 
+const STUDENT = [
+  {
+    title: "General",
+    items: [
+      { href: "/panel", label: "Resumen", icon: LayoutDashboard, exact: true },
+      { href: "/panel/cursos", label: "Mis cursos", icon: BookOpen },
+      { href: "/panel/calendario", label: "Calendario", icon: CalendarDays },
+    ],
+  },
+  {
+    title: "Mi aprendizaje",
+    items: [
+      { href: "/panel/tareas", label: "Tareas", icon: ClipboardCheck },
+      { href: "/panel/formularios", label: "Formularios", icon: ClipboardList },
+    ],
+  },
+  {
+    title: "Mi cuenta",
+    items: [
+      { href: "/panel/pagos", label: "Pagos", icon: Receipt },
+      { href: "/panel/perfil", label: "Mi perfil", icon: UserRound },
+    ],
+  },
+];
+
+const TEACHER = [
+  {
+    title: "General",
+    items: [
+      { href: "/docente", label: "Resumen", icon: LayoutDashboard, exact: true },
+      { href: "/docente/calendario", label: "Calendario", icon: CalendarDays },
+    ],
+  },
+  {
+    title: "Enseñanza",
+    items: [
+      { href: "/docente/clases", label: "Clases", icon: Video },
+      { href: "/docente/estudiantes", label: "Estudiantes", icon: Users },
+      { href: "/docente/cursos", label: "Mis cursos", icon: BookOpen },
+      { href: "/docente/contenido", label: "Contenido", icon: FolderOpen },
+      { href: "/docente/tareas", label: "Tareas", icon: ClipboardCheck },
+      { href: "/docente/rendimiento", label: "Rendimiento", icon: TrendingUp },
+    ],
+  },
+  {
+    title: "Mi cuenta",
+    items: [
+      { href: "/docente/pagos", label: "Mis pagos", icon: WalletCards },
+      { href: "/docente/perfil", label: "Mi perfil", icon: UserRound },
+    ],
+  },
+];
+
+/** Los tres paneles comparten el mismo marco; cambia el menú, el nombre y a dónde lleva el logo. */
+const VARIANTS = {
+  admin: { groups: ADMIN, home: "/admin", subtitle: "Administración", label: "Panel de administración" },
+  student: { groups: STUDENT, home: "/panel", subtitle: "Mi panel", label: "Secciones de mi panel" },
+  teacher: { groups: TEACHER, home: "/docente", subtitle: "Panel del maestro", label: "Secciones del panel del maestro" },
+} as const;
+
+export type ShellVariant = keyof typeof VARIANTS;
+type Group = (typeof VARIANTS)[ShellVariant]["groups"][number];
+
 /** El menú resalta la sección actual; mientras se conoce la ruta, se pinta sin resaltar. */
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavList({ groups, onNavigate }: { groups: readonly Group[]; onNavigate?: () => void }) {
   return (
-    <Suspense fallback={<NavItems pathname="" onNavigate={onNavigate} />}>
-      <ActiveNav onNavigate={onNavigate} />
+    <Suspense fallback={<NavItems groups={groups} pathname="" onNavigate={onNavigate} />}>
+      <ActiveNav groups={groups} onNavigate={onNavigate} />
     </Suspense>
   );
 }
 
-function ActiveNav({ onNavigate }: { onNavigate?: () => void }) {
-  return <NavItems pathname={usePathname()} onNavigate={onNavigate} />;
+function ActiveNav({ groups, onNavigate }: { groups: readonly Group[]; onNavigate?: () => void }) {
+  return <NavItems groups={groups} pathname={usePathname()} onNavigate={onNavigate} />;
 }
 
 function NavItems({
+  groups,
   pathname,
   onNavigate,
 }: {
+  groups: readonly Group[];
   pathname: string;
   onNavigate?: () => void;
 }) {
   return (
     <div className="grid gap-5">
-      {GROUPS.map((group) => (
+      {groups.map((group) => (
         <div key={group.title}>
           <p className="mb-1.5 px-3 text-[11px] font-bold tracking-[0.08em] text-muted-2 uppercase">
             {group.title}
           </p>
           <ul className="grid gap-0.5">
-            {group.items.map(({ href, label, icon: Icon, exact }) => {
+            {group.items.map((item) => {
+              const { href, label, icon: Icon } = item;
+              const exact = "exact" in item && item.exact;
               const active = exact
                 ? pathname === href
                 : pathname === href || pathname.startsWith(`${href}/`);
@@ -138,24 +208,31 @@ function NavItems({
   );
 }
 
-function Logo() {
+function Logo({ home, subtitle }: { home: string; subtitle: string }) {
   return (
-    <Link href="/admin" aria-label="ADN Music, administración" className="flex flex-col items-start gap-1.5">
+    <Link href={home} aria-label={`ADN Music, ${subtitle.toLowerCase()}`} className="flex flex-col items-start gap-1.5">
       <Wordmark className="h-[13px]" />
-      <span className="text-[11px] leading-none font-semibold text-muted">Administración</span>
+      <span className="text-[11px] leading-none font-semibold text-muted">{subtitle}</span>
     </Link>
   );
 }
 
-export function AdminShell({
+export function AdminShell(props: { children: ReactNode; account: ReactNode; bell?: ReactNode }) {
+  return <DashboardShell variant="admin" {...props} />;
+}
+
+export function DashboardShell({
+  variant,
   children,
   account,
   bell,
 }: {
+  variant: ShellVariant;
   children: ReactNode;
   account: ReactNode;
   bell?: ReactNode;
 }) {
+  const { groups, home, subtitle, label } = VARIANTS[variant];
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -172,6 +249,11 @@ export function AdminShell({
   const footer = (
     <div className="grid gap-3 border-t border-line pt-4">
       {account}
+      {variant === "student" && (
+        <Link href="/cursos" className="flex items-center gap-2 px-3 text-sm font-semibold text-muted hover:text-paper">
+          <GraduationCap size={16} aria-hidden="true" /> Explorar cursos
+        </Link>
+      )}
       <Link
         href="/"
         className="flex items-center gap-2 px-3 text-sm font-semibold text-muted hover:text-paper"
@@ -193,17 +275,17 @@ export function AdminShell({
       {/* Escritorio: barra lateral fija */}
       <aside className="sticky top-0 hidden h-dvh print:hidden flex-col gap-8 overflow-y-auto border-r border-line bg-ink-soft px-4 py-6 lg:flex">
         <div className="px-2">
-          <Logo />
+          <Logo home={home} subtitle={subtitle} />
         </div>
-        <nav aria-label="Panel de administración" className="flex-1">
-          <NavList />
+        <nav aria-label={label} className="flex-1">
+          <NavList groups={groups} />
         </nav>
         {footer}
       </aside>
 
       {/* Celular y tableta: barra superior + menú */}
       <div className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-line bg-ink/95 px-4 backdrop-blur lg:hidden">
-        <Logo />
+        <Logo home={home} subtitle={subtitle} />
         <div className="flex items-center gap-3">
           {bell}
           <button
@@ -237,7 +319,7 @@ export function AdminShell({
             className="absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col gap-6 overflow-y-auto border-r border-line bg-ink-soft px-4 py-5 motion-safe:animate-slide-in"
           >
             <div className="flex items-center justify-between px-2">
-              <Logo />
+              <Logo home={home} subtitle={subtitle} />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -247,8 +329,8 @@ export function AdminShell({
                 <span className="sr-only">Cerrar menú</span>
               </button>
             </div>
-            <nav aria-label="Panel de administración" className="flex-1">
-              <NavList onNavigate={() => setOpen(false)} />
+            <nav aria-label={label} className="flex-1">
+              <NavList groups={groups} onNavigate={() => setOpen(false)} />
             </nav>
             {footer}
           </div>

@@ -20,7 +20,7 @@ async function Fill({ params }: { params: PageProps<"/panel/formularios/[id]">["
   return (
     <div className="max-w-2xl">
       <Link href="/panel/formularios" className="text-sm font-bold text-muted hover:text-paper">← Formularios</Link>
-      <h1 className="display mt-6 text-[clamp(2rem,6vw,3.4rem)]">{form.title}</h1>
+      <h1 className="mt-6 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">{form.title}</h1>
       {form.description && <p className="mt-4 whitespace-pre-line text-muted">{form.description}</p>}
       <div className="mt-10">
         <FormFill formId={form.id} userId={userId} questions={questions ?? []} />

@@ -64,7 +64,7 @@ async function Task({ params }: { params: PageProps<"/panel/tareas/[id]">["param
       <p className="mt-6 text-xs font-bold tracking-[0.12em] text-brand uppercase">
         {a.course?.title ?? "Curso"} · {SUBMISSION_LABELS[a.submission_type] ?? "Entrega"}
       </p>
-      <h1 className="display mt-3 text-[clamp(2rem,5.5vw,3.25rem)]">{a.title}</h1>
+      <h1 className="mt-3 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">{a.title}</h1>
       <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3 text-sm">
         <div>
           <dt className="text-muted">Fecha límite</dt>

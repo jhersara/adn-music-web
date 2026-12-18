@@ -30,7 +30,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/docente/con
 export default function TeacherContentPage({ searchParams }: PageProps<"/docente/contenido">) {
   return (
     <>
-      <h1 className="display mb-8 text-[clamp(2rem,6vw,3.5rem)]">Contenido</h1>
+      <h1 className="mb-8 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Contenido</h1>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-surface" />}>
         <Content searchParams={searchParams} />
       </Suspense>

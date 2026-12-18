@@ -12,7 +12,11 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "qudiuffkkwtgbvykgfmz.supabase.co", pathname: "/storage/v1/object/public/**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "qudiuffkkwtgbvykgfmz.supabase.co", pathname: "/storage/v1/object/public/**" },
+      // Fotos de apoyo de la portada (Unsplash, licencia libre).
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/photo-*" },
+    ],
   },
   turbopack: {
     rules: {

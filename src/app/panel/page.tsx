@@ -54,7 +54,7 @@ async function PanelContent({ searchParams }: { searchParams: PageProps<"/panel"
 
   return (
     <>
-      <h1 className="display text-[clamp(2.5rem,8vw,5rem)]">Hola{firstName ? `, ${firstName}` : ""}.</h1>
+      <h1 className="text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Hola{firstName ? `, ${firstName}` : ""}.</h1>
       {sp.inscrito === "1" && <FlashToast message="¡Listo! Ya estás inscrito. Tu curso aparece abajo." />}
 
       <div className="mt-14 grid gap-14 lg:grid-cols-[1.6fr_1fr]">

@@ -6,10 +6,11 @@ import { SiteFooter } from "@/components/site-footer";
 import { Hero } from "@/components/home/hero";
 import SplitText from "@/components/react-bits/SplitText";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
-import { CourseCard } from "@/components/catalog/course-card";
 import { getActiveCourses } from "@/lib/courses";
 import { getHomepage, safeHref } from "@/lib/homepage";
 import { TeacherCard } from "@/components/teachers/teacher-card";
+import { FeaturedCourses, LearnCarousel, PlansCarousel, ProgramsShowcase, TeacherSpotlight } from "@/components/home/sections";
+import { whatsappLink } from "@/lib/business";
 import { getPublicTeachers } from "@/lib/teachers-public";
 
 const formats = [
@@ -18,14 +19,6 @@ const formats = [
   { icon: PlayCircle, title: "Cursos grabados", body: "Lecciones en video para practicar a tu ritmo." },
 ];
 
-const instruments = [
-  { slug: "canto", name: "Canto", note: "Encuentra tu voz y cuídala" },
-  { slug: "tecnica-vocal", name: "Técnica vocal", note: "Respiración, afinación y resistencia" },
-  { slug: "piano", name: "Piano", note: "Desde cero hasta acompañar" },
-  { slug: "guitarra", name: "Guitarra", note: "Acordes, ritmo y repertorio" },
-  { slug: "partituras", name: "Partituras", note: "Lee música con seguridad" },
-  { slug: "teoria", name: "Teoría musical", note: "Armonía para entender lo que tocas" },
-];
 
 const benefits = [
   { title: "Maestros reales", body: "Aprende con músicos que conocen el escenario, la práctica y tus retos." },
@@ -72,8 +65,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [{ config: home, announcements }, courses, teachers] = await Promise.all([getHomepage(), getActiveCourses(), getPublicTeachers()]);
-  const featured = home.show_featured_courses ? courses.filter((c) => c.featured).slice(0, 3) : [];
+  const [{ config: home, sections, announcements }, courses, teachers] = await Promise.all([getHomepage(), getActiveCourses(), getPublicTeachers()]);
+  const highlighted = courses.filter((c) => c.featured);
+  const featured = home.show_featured_courses ? (highlighted.length ? highlighted : courses).slice(0, 3) : [];
+  const [spotlight, ...otherTeachers] = teachers;
+  const oneOnOne = whatsappLink("Hola, quiero información sobre las clases 1 a 1 de ADN Music.") ?? "/cursos";
   const notice = home.show_announcement_bar ? announcements[0] : undefined;
 
   return (
@@ -116,52 +112,13 @@ export default async function HomePage() {
           </AnimatedContent>
         </section>
 
-        {/* Cursos destacados (se marcan en el panel) */}
-        {featured.length > 0 && (
-          <section className="container-page pt-24 md:pt-32" aria-labelledby="t-destacados">
-            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-              <SectionTitle id="t-destacados" text="Empieza por aquí." className="max-w-3xl text-[clamp(2.2rem,6vw,4.25rem)]" />
-              <Link href="/cursos" className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-brand hover:underline">
-                Ver todos los cursos <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-            <AnimatedContent as="ul" {...reveal} stagger={0.08} className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.map((c) => (
-                <li key={c.id}>
-                  <CourseCard course={c} />
-                </li>
-              ))}
-            </AnimatedContent>
-          </section>
+        {/* Áreas de estudio: tarjetas inclinadas que se deslizan */}
+        {sections.show_learn && (
+          <LearnCarousel content={sections.learn} title={<SectionTitle id="t-instrumentos" text={sections.learn.title} className="max-w-3xl text-[clamp(2.4rem,6.5vw,5rem)]" />} />
         )}
 
-        {/* Instrumentos: entrada al catálogo */}
-        <section className="container-page py-24 md:py-32" aria-labelledby="t-instrumentos">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <SectionTitle id="t-instrumentos" text="Cursos para hacer música, no solo teoría." className="max-w-3xl text-[clamp(2.2rem,6vw,4.25rem)]" />
-            <Link href="/cursos" className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-brand hover:underline">
-              Ver todo el catálogo <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-          <AnimatedContent as="ul" {...reveal} stagger={0.06} className="mt-12 grid border-t border-line md:grid-cols-2 md:gap-x-10">
-            {instruments.map((it) => (
-              <li key={it.slug} className="border-b border-line">
-                <Link
-                  href={`/cursos?instrumento=${it.slug}`}
-                  className="group flex items-center justify-between gap-6 py-6 transition-colors md:py-7"
-                >
-                  <span>
-                    <span className="display block text-[clamp(1.6rem,3.6vw,2.4rem)] transition-colors group-hover:text-brand">{it.name}</span>
-                    <span className="mt-1 block text-sm text-muted">{it.note}</span>
-                  </span>
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong transition-all duration-300 group-hover:rotate-45 group-hover:border-brand group-hover:bg-brand group-hover:text-on-brand">
-                    <ArrowUpRight size={18} aria-hidden="true" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </AnimatedContent>
-        </section>
+        {/* Cursos destacados (se marcan en el panel; si no hay, los primeros del catálogo) */}
+        <FeaturedCourses courses={featured} content={sections.courses} title={<SectionTitle id="t-destacados" text={sections.courses.title} className="max-w-3xl text-[clamp(2.4rem,6.5vw,5rem)]" />} />
 
         {/* Beneficios */}
         {home.show_benefits && (
@@ -185,6 +142,9 @@ export default async function HomePage() {
           </AnimatedContent>
         </section>
         )}
+
+        {/* Formas de aprender y precios */}
+        {sections.show_plans && <PlansCarousel content={sections.plans} courses={courses} fallbackHref={oneOnOne} />}
 
         {/* Cómo funciona */}
         {home.show_how_it_works && (
@@ -213,17 +173,22 @@ export default async function HomePage() {
         {home.show_teachers && (
         <section id="maestros" className="container-page scroll-mt-20 py-24 md:py-32" aria-labelledby="t-maestros">
           <div className="grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-end">
-            <SectionTitle id="t-maestros" text="Maestros que escuchan antes de enseñar." className="text-[clamp(2.2rem,6vw,4.25rem)]" />
-            <p className="max-w-md text-muted md:justify-self-end">El acompañamiento correcto puede cambiar la forma en la que vives tu instrumento.</p>
+            <SectionTitle id="t-maestros" text={sections.teachers.title} className="text-[clamp(2.2rem,6vw,4.25rem)]" />
+            {sections.teachers.body && <p className="max-w-md text-muted md:justify-self-end">{sections.teachers.body}</p>}
           </div>
-          {teachers.length ? (
+          {spotlight ? (
             <>
-              <AnimatedContent {...reveal} stagger={0.1} className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {teachers.slice(0, 6).map((t) => (
-                  <TeacherCard key={t.id} teacher={t} />
-                ))}
+              <AnimatedContent {...reveal} distance={32} className="mt-12">
+                <TeacherSpotlight teacher={spotlight} eyebrow={sections.teachers.eyebrow} />
               </AnimatedContent>
-              {teachers.length > 6 && (
+              {otherTeachers.length > 0 && (
+                <AnimatedContent {...reveal} stagger={0.1} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {otherTeachers.slice(0, 3).map((t) => (
+                    <TeacherCard key={t.id} teacher={t} />
+                  ))}
+                </AnimatedContent>
+              )}
+              {teachers.length > 4 && (
                 <Link href="/maestros" className="btn btn-ghost mt-8">
                   Ver todos los maestros <ArrowUpRight size={18} aria-hidden="true" />
                 </Link>
@@ -242,29 +207,7 @@ export default async function HomePage() {
 
         {/* Programas especiales */}
         {home.show_special_programs && (
-        <section className="container-page pb-24 md:pb-32" aria-labelledby="t-programas">
-          <SectionTitle id="t-programas" text="Rutas para cada etapa." className="max-w-3xl text-[clamp(2.2rem,6vw,4.25rem)]" />
-          <AnimatedContent {...reveal} distance={32} stagger={0.1} className="mt-12 grid gap-4 md:grid-cols-2">
-            <article className="flex flex-col justify-between gap-10 rounded-3xl border border-line bg-surface p-8">
-              <div>
-                <h3 className="display text-[2rem]">Clases para niños</h3>
-                <p className="mt-3 text-muted">Primeros pasos musicales con actividades cercanas, creativas y adaptadas a su edad.</p>
-              </div>
-              <Link href="/cursos?q=niños" className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
-                Conocer esta ruta <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-            </article>
-            <article className="flex flex-col justify-between gap-10 rounded-3xl border border-line bg-surface p-8">
-              <div>
-                <h3 className="display text-[2rem]">Programa para esposas de pastores</h3>
-                <p className="mt-3 text-muted">Formación musical para la voz y el servicio, ajustada a los tiempos de cada comunidad.</p>
-              </div>
-              <Link href="/programas/esposas-de-pastores" className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
-                Solicitar información <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-            </article>
-          </AnimatedContent>
-        </section>
+          <ProgramsShowcase content={sections.programs} title={<SectionTitle id="t-programas" text={sections.programs.title} className="text-[clamp(2.4rem,6.5vw,5rem)]" />} />
         )}
 
         {/* Cierre */}

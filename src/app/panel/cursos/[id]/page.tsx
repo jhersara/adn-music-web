@@ -352,7 +352,7 @@ async function Classroom({
         <ArrowLeft size={16} aria-hidden="true" /> Mis cursos
       </Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-        <h1 className="display text-[clamp(2rem,5.5vw,3.5rem)]">
+        <h1 className="text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">
           {cur.course.title}
         </h1>
         <div className="flex w-full max-w-xs items-center gap-3">

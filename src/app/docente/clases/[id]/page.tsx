@@ -53,7 +53,7 @@ async function Attendance({ params }: { params: PageProps<"/docente/clases/[id]"
   return (
     <div className="max-w-2xl">
       <Link href="/docente/calendario" className="text-sm font-bold text-muted hover:text-paper">← Calendario</Link>
-      <h1 className="display mt-6 text-[clamp(2rem,6vw,3.4rem)]">{session.title}</h1>
+      <h1 className="mt-6 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">{session.title}</h1>
       <p className="mt-2 text-muted first-letter:uppercase">
         {dateTime(session.starts_at)}
         {session.course ? ` · ${session.course.title}` : ""} · <span className="font-bold text-paper">{STATUS[row.status] ?? row.status}</span>

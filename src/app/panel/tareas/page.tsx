@@ -99,7 +99,7 @@ async function Tasks() {
 export default function MyTasksPage() {
   return (
     <>
-      <h1 className="display mb-10 text-[clamp(2rem,6vw,3.5rem)]">Mis tareas</h1>
+      <h1 className="mb-10 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Mis tareas</h1>
       <Suspense fallback={<div className="h-56 animate-pulse rounded-3xl bg-surface" />}>
         <Tasks />
       </Suspense>

@@ -20,7 +20,7 @@ export default function NewOwnCoursePage() {
       <Link href="/docente/cursos" className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-paper">
         <ArrowLeft size={16} aria-hidden="true" /> Mis cursos
       </Link>
-      <h1 className="display mt-4 mb-3 text-[clamp(2rem,6vw,3.5rem)]">Crear curso</h1>
+      <h1 className="mt-4 mb-3 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Crear curso</h1>
       <p className="mb-10 text-muted">Empieza con los datos básicos. Después le subes la portada y armas sus módulos y lecciones.</p>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-surface" />}>
         <NewCourse />

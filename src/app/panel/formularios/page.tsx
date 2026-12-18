@@ -55,7 +55,7 @@ async function Forms() {
 export default function MyFormsPage() {
   return (
     <>
-      <h1 className="display mb-10 text-[clamp(2.2rem,6vw,3.8rem)]">Formularios</h1>
+      <h1 className="mb-10 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Formularios</h1>
       <Suspense fallback={<div className="h-40 max-w-3xl animate-pulse rounded-3xl bg-surface" />}>
         <Forms />
       </Suspense>
