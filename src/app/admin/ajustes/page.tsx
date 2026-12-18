@@ -10,7 +10,7 @@ async function SettingsEditor() {
   const { supabase } = await requireAdmin();
   const { data } = await supabase
     .from("app_settings")
-    .select("default_currency,support_email,default_commission_rate,custom_class_commission_rate,payout_threshold")
+    .select("default_currency,support_email,default_commission_rate,custom_class_commission_rate,payout_threshold,modality_recorded_enabled,modality_private_enabled,modality_group_enabled")
     .eq("key", "main")
     .maybeSingle<Settings>();
   if (!data) return <p className="text-sm text-danger">No se encontraron los ajustes.</p>;

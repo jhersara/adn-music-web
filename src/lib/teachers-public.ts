@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
-import type { Course } from "@/lib/courses";
+import { COURSE_FIELDS, type Course } from "@/lib/courses";
 
 /** Lo que cualquiera puede ver de un maestro. La base solo expone estas columnas de maestros activos. */
 export type PublicTeacher = {
@@ -26,8 +26,6 @@ export type PublicReview = {
 };
 
 const TEACHER_FIELDS = "id,name,specialty,bio,avatar_url,official_badge,official_badge_label,rating_average,rating_count";
-const COURSE_FIELDS =
-  "id,title,slug,short_description,description,price,compare_at_price,currency,image_url,duration,category,instrument,level,mode,lessons_count,featured";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Maestros activos, para la portada y /maestros. Se invalida con la etiqueta "teachers". */

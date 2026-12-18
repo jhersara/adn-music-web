@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Eye, EyeOff, ImageUp, Music2, Trash2 } from "lucide-react";
 import { ActionForm, ConfirmSubmit, Submit } from "@/components/admin/form";
-import { deleteCourse, removeCourseCover, setCourseStatus, uploadCourseCover } from "@/lib/admin/course-actions";
+import { deleteCourse, deleteDemoCourses, removeCourseCover, setCourseStatus, uploadCourseCover } from "@/lib/admin/course-actions";
 import type { ActionState } from "@/lib/admin/shared";
 
 type Action = (state: ActionState, fd: FormData) => Promise<ActionState>;
@@ -133,6 +133,26 @@ export function DeleteCourse({ id, title }: { id: string; title: string }) {
             <Trash2 size={14} aria-hidden="true" /> Borrar curso
           </ConfirmSubmit>
         </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** Botón para borrar todos los cursos de demostración de una vez. */
+export function DeleteDemoCourses({ count }: { count: number }) {
+  return (
+    <ActionForm action={deleteDemoCourses}>
+      {(state) => (
+        <div className="flex flex-wrap items-center gap-3">
+          <ConfirmSubmit
+            question={`¿Borrar los ${count} cursos demo? Se borran también sus módulos, lecciones e inscripciones de prueba. No se puede deshacer.`}
+            pending="Borrando…"
+            className="btn btn-ghost btn-sm hover:border-danger"
+          >
+            <Trash2 size={14} aria-hidden="true" /> Borrar {count} cursos demo
+          </ConfirmSubmit>
+          {state.status !== "idle" && state.message && <span role="status" className="text-sm text-muted">{state.message}</span>}
+        </div>
       )}
     </ActionForm>
   );

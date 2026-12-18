@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { z } from "zod";
+import { checkOffers, cleanOffers, offerShape, readOffers } from "@/lib/offer-schema";
 import { adminOrNull, managerOrNull } from "./guard";
 import { dbError, denied, invalid, ok } from "./errors";
 import { CURRENCIES, slugify, type ActionState } from "./shared";
@@ -14,24 +15,6 @@ const optText = (max: number) =>
     .trim()
     .max(max, `Usa máximo ${max} caracteres.`)
     .transform((v) => (v === "" ? null : v));
-const money = z
-  .string()
-  .trim()
-  .transform((v) =>
-    Number(
-      v
-        .replace(/\s/g, "")
-        .replace(/\.(?=\d{3}(\D|$))/g, "")
-        .replace(",", "."),
-    ),
-  )
-  .pipe(
-    z
-      .number({ message: "Escribe un número." })
-      .min(0, "No puede ser negativo.")
-      .max(99_999_999, "Es demasiado alto."),
-  );
-
 const courseSchema = z
   .object({
     title: z
@@ -54,12 +37,7 @@ const courseSchema = z
       .trim()
       .min(10, "Describe el curso con al menos 10 caracteres.")
       .max(10_000, "Es demasiado largo."),
-    price: money,
-    compare_at_price: z
-      .string()
-      .trim()
-      .transform((v) => (v === "" ? null : v))
-      .pipe(money.nullable().or(z.null())),
+    ...offerShape,
     currency: z.enum(CURRENCIES, { message: "Elige una moneda." }),
     category: z.enum([
       "voice",
@@ -71,7 +49,6 @@ const courseSchema = z
       "other",
     ]),
     level: z.enum(["all", "beginner", "intermediate", "advanced"]),
-    mode: z.enum(["live", "recorded", "hybrid"]),
     instrument: optText(80),
     duration: optText(80),
     teacher_id: z
@@ -90,10 +67,9 @@ const courseSchema = z
     featured: z.boolean(),
     status: z.enum(["active", "inactive"]),
   })
-  .refine((c) => c.compare_at_price === null || c.compare_at_price > c.price, {
-    path: ["compare_at_price"],
-    message: "El precio anterior debe ser mayor que el precio actual.",
-  });
+  .superRefine(checkOffers)
+  // Lo que no se ofrece no guarda precio, nota ni beneficios.
+  .transform(cleanOffers);
 
 function readCourse(fd: FormData) {
   const g = (k: string) => String(fd.get(k) ?? "");
@@ -102,12 +78,10 @@ function readCourse(fd: FormData) {
     slug: g("slug") || g("title"),
     short_description: g("short_description"),
     description: g("description"),
-    price: g("price") || "0",
-    compare_at_price: g("compare_at_price"),
+    ...readOffers(fd),
     currency: g("currency"),
     category: g("category"),
     level: g("level"),
-    mode: g("mode"),
     instrument: g("instrument"),
     duration: g("duration"),
     teacher_id: g("teacher_id"),
@@ -712,5 +686,32 @@ export async function saveQuiz(
     fd.get("publish") === "on"
       ? "Cuestionario guardado y publicado."
       : "Cuestionario guardado como borrador.",
+  );
+}
+
+/** Borra de una vez los cursos de demostración (con sus módulos, lecciones e inscripciones de prueba). Los que tengan pagos se dejan. */
+export async function deleteDemoCourses(): Promise<ActionState> {
+  const admin = await adminOrNull();
+  if (!admin) return denied();
+  const { data: demos, error } = await admin.supabase.from("courses").select("id,image_url").eq("is_demo", true);
+  if (error) return dbError(error);
+  if (!demos?.length) return ok("No hay cursos demo.");
+  const { data: paid } = await admin.supabase
+    .from("invoices")
+    .select("course_id")
+    .in("course_id", demos.map((d) => d.id));
+  const keep = new Set((paid ?? []).map((p) => p.course_id as string));
+  const gone = demos.filter((d) => !keep.has(d.id));
+  if (gone.length) {
+    const { error: delError } = await admin.supabase.from("courses").delete().in("id", gone.map((d) => d.id)).eq("is_demo", true);
+    if (delError) return dbError(delError, "No se pudieron borrar los cursos demo.");
+    const paths = gone.map((d) => storagePath(d.image_url)).filter((p): p is string => Boolean(p));
+    if (paths.length) await admin.supabase.storage.from("course-media").remove(paths);
+  }
+  updateTag("courses");
+  return ok(
+    keep.size
+      ? `Se borraron ${gone.length} cursos demo. ${keep.size} quedaron porque tienen pagos registrados.`
+      : `Se borraron ${gone.length} cursos demo.`,
   );
 }

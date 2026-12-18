@@ -10,8 +10,10 @@ import { OwnCourseForm } from "@/components/teacher/own-course-form";
 import { SubmitForReview } from "@/components/teacher/own-course-submit";
 import { FlashToast } from "@/components/toast";
 import { date } from "@/lib/admin/shared";
+import { ALL_ENABLED, offersOf } from "@/lib/modalities";
 import { statusOf } from "@/lib/course-status";
 import { requireUser } from "@/lib/panel";
+import { getEnabledModalities } from "@/lib/courses";
 import { removeTeacherCover, uploadTeacherCover } from "@/lib/teacher-course-actions";
 import { courseTerms, loadModules, OWN_COURSE_COLUMNS, type OwnCourse } from "@/lib/teacher-courses";
 
@@ -44,7 +46,7 @@ async function Editor({ params, searchParams }: PageProps<"/docente/cursos/[id]"
     .eq("ownership", "teacher")
     .maybeSingle<OwnCourse>();
   if (!course) notFound();
-  const [modules, terms] = await Promise.all([loadModules(supabase, id), courseTerms(supabase)]);
+  const [modules, terms, enabled] = await Promise.all([loadModules(supabase, id), courseTerms(supabase), getEnabledModalities()]);
 
   const editable = course.status === "draft" || course.status === "changes_requested";
   const s = statusOf(course.status);
@@ -84,13 +86,17 @@ async function Editor({ params, searchParams }: PageProps<"/docente/cursos/[id]"
         <Section n={1} title="Datos del curso" help={editable ? undefined : "No puedes cambiar los datos mientras el curso está en revisión o publicado. Si necesitas cambiarlos, escríbele a la academia."}>
           {editable ? (
             <div className="max-w-3xl">
-              <OwnCourseForm course={course} currency={terms.currency} commission={commission} />
+              <OwnCourseForm course={course} currency={terms.currency} commission={commission} enabled={enabled} />
             </div>
           ) : (
             <dl className="grid max-w-3xl gap-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-muted">Precio</dt>
-                <dd className="font-bold">{Number(course.price) > 0 ? `${Number(course.price).toLocaleString("es-CO")} ${course.currency}` : "Gratis"}</dd>
+                <dt className="text-muted">Modalidades y precios</dt>
+                <dd className="font-bold">
+                  {offersOf(course, ALL_ENABLED)
+                    .map((o) => `${o.label}: ${o.price > 0 ? `${o.price.toLocaleString("es-CO")} ${course.currency}` : "Gratis"}`)
+                    .join(" · ") || "Sin definir"}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted">Comisión de la academia</dt>

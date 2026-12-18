@@ -14,6 +14,8 @@ import { Badge, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, Stat, Ta
 import { requireAdmin } from "@/lib/admin/guard";
 import { date, money, number } from "@/lib/admin/shared";
 import { FlashToast } from "@/components/toast";
+import { getEnabledModalities } from "@/lib/courses";
+import { OFFER_FIELDS } from "@/lib/modalities";
 
 export const metadata: Metadata = { title: "Editar curso" };
 
@@ -43,7 +45,7 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
   const { data: course } = await supabase
     .from("courses")
     .select(
-      "id,title,slug,short_description,description,price,compare_at_price,promotion_ends_at,currency,category,level,mode,instrument,duration,teacher_id,sort_order,featured,status,image_url,lessons_count,rating_average,rating_count,ownership,commission_rate,review_notes,submitted_at,owner:profiles!fk_courses_teacher_id(name)",
+      `id,title,slug,short_description,description,price,compare_at_price,promotion_ends_at,currency,category,level,mode,instrument,duration,teacher_id,sort_order,featured,status,image_url,lessons_count,rating_average,rating_count,ownership,commission_rate,review_notes,submitted_at,${OFFER_FIELDS},owner:profiles!fk_courses_teacher_id(name)`,
     )
     .eq("id", id)
     .maybeSingle<CourseRow>();
@@ -145,13 +147,14 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
 
 async function DataTab({ course, defaultRate }: { course: CourseRow; defaultRate: number }) {
   const { supabase } = await requireAdmin();
-  const [{ data: teachers }, { data: instruments }] = await Promise.all([
+  const [{ data: teachers }, { data: instruments }, enabled] = await Promise.all([
     supabase.from("profiles").select("id,name").eq("role", "teacher").eq("is_active", true).order("name"),
     supabase.from("instruments").select("slug,name,category,visible").order("sort_order").order("name"),
+    getEnabledModalities(),
   ]);
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
-      <CourseForm course={course} teachers={teachers ?? []} instruments={instruments ?? []} />
+      <CourseForm course={course} teachers={teachers ?? []} instruments={instruments ?? []} enabled={enabled} />
       <div className="grid gap-6 lg:sticky lg:top-8">
         <Card>
           <CardHeader title="Portada" />

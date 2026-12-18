@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { ActionForm, Select, Submit, TextArea, TextInput, Toggle } from "@/components/admin/form";
 import { saveCourse } from "@/lib/admin/course-actions";
-import { CURRENCIES, LEVEL_OPTIONS, MODE_OPTIONS, slugify } from "@/lib/admin/shared";
+import { CURRENCIES, LEVEL_OPTIONS, slugify } from "@/lib/admin/shared";
+import { type CourseOffer, type EnabledModalities } from "@/lib/modalities";
+import { EMPTY_OFFER, ModalityFields } from "@/components/admin/modality-fields";
 
-export type CourseFormValues = {
+export type CourseFormValues = CourseOffer & {
   id?: string;
   title: string;
   slug: string | null;
@@ -44,6 +46,7 @@ const EMPTY: CourseFormValues = {
   sort_order: 0,
   featured: false,
   status: "inactive",
+  ...EMPTY_OFFER,
 };
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
@@ -65,10 +68,12 @@ export function CourseForm({
   course,
   teachers,
   instruments,
+  enabled,
 }: {
   course?: CourseFormValues;
   teachers: { id: string; name: string }[];
   instruments: InstrumentOption[];
+  enabled: EnabledModalities;
 }) {
   const c = course ?? EMPTY;
   // Instrumento actual: el elegido o, en cursos de antes, el de su categoría.
@@ -152,7 +157,6 @@ export function CourseForm({
               }
             />
             <Select name="level" label="Nivel" state={state} defaultValue={c.level} options={LEVEL_OPTIONS} />
-            <Select name="mode" label="Modalidad" state={state} defaultValue={c.mode} options={MODE_OPTIONS} />
             <TextInput name="duration" label="Duración" state={state} defaultValue={c.duration ?? ""} placeholder="Ej. 8 semanas · 2 clases por semana" />
             <Select
               name="teacher_id"
@@ -164,17 +168,12 @@ export function CourseForm({
             />
           </Section>
 
-          <Section title="Precio" description="Usa 0 para un curso gratuito. En pesos colombianos escribe el valor sin decimales.">
-            <TextInput name="price" label="Precio" state={state} defaultValue={String(c.price)} inputMode="decimal" required />
+          <Section
+            title="Modalidades y precios"
+            description="Enciende las formas en que se puede tomar este curso. Cada una sale como una tarjeta con su precio en la página del curso. En pesos colombianos escribe el valor sin puntos ni decimales."
+          >
+            <ModalityFields c={c} state={state} enabled={enabled} />
             <Select name="currency" label="Moneda" state={state} defaultValue={c.currency} options={CURRENCIES.map((v) => ({ value: v, label: v }))} />
-            <TextInput
-              name="compare_at_price"
-              label="Precio anterior (opcional)"
-              state={state}
-              defaultValue={c.compare_at_price != null ? String(c.compare_at_price) : ""}
-              inputMode="decimal"
-              hint="Si lo pones, se muestra tachado como oferta."
-            />
             <TextInput
               name="promotion_ends_at"
               label="La oferta termina"

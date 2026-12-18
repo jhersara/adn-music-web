@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronDown, ListMusic, Music2, Search, SlidersHorizontal, X } from "lucide-react";
-import { type CatalogFilters, LEVELS, MODES } from "@/lib/courses";
+import { type CatalogFilters, LEVELS } from "@/lib/courses";
+import { type EnabledModalities, MODALITIES } from "@/lib/modalities";
 import { type Instrument, instrumentPhoto } from "@/lib/instruments";
 
 type Key = keyof CatalogFilters;
@@ -98,7 +99,8 @@ function ChipGroup({
   );
 }
 
-export function CatalogFiltersBar({ current, instruments }: { current: CatalogFilters; instruments: Instrument[] }) {
+export function CatalogFiltersBar({ current, instruments, enabled }: { current: CatalogFilters; instruments: Instrument[]; enabled: EnabledModalities }) {
+  const modes = MODALITIES.filter((m) => enabled[m.key]);
   const any = Object.values(current).some(Boolean);
   const extra = [current.modo, current.nivel].filter(Boolean).length;
   return (
@@ -132,12 +134,12 @@ export function CatalogFiltersBar({ current, instruments }: { current: CatalogFi
 
         <details className="group md:max-w-[34rem]" open={extra > 0}>
           <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong px-5 text-sm font-bold transition-colors hover:border-paper md:float-right [&::-webkit-details-marker]:hidden">
-            <SlidersHorizontal size={16} aria-hidden="true" /> Formato y nivel
+            <SlidersHorizontal size={16} aria-hidden="true" /> Modalidad y nivel
             {extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px] text-on-brand">{extra}</span>}
             <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
           </summary>
           <div className="mt-4 grid gap-3 md:clear-both md:justify-items-end">
-            <ChipGroup title="Formato" all="Todos los formatos" name="modo" options={MODES} current={current} />
+            {modes.length > 1 && <ChipGroup title="Modalidad" all="Todas" name="modo" options={modes} current={current} />}
             <ChipGroup title="Nivel" all="Todos los niveles" name="nivel" options={LEVELS} current={current} />
           </div>
         </details>

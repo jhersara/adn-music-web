@@ -6,6 +6,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { dbError, denied, invalid, ok } from "@/lib/admin/errors";
 import type { ActionState } from "@/lib/admin/shared";
+import { OFFER_FIELDS } from "@/lib/modalities";
+import { checkOffers, cleanOffers, offerShape, readOffers } from "@/lib/offer-schema";
 
 /**
  * Cursos propios del maestro. Toda escritura pasa por funciones de la base (save_teacher_course,
@@ -24,17 +26,15 @@ const schema = z.object({
   title: z.string().trim().min(3, "El título necesita al menos 3 caracteres.").max(160, "Usa máximo 160 caracteres."),
   short_description: optText(240),
   description: z.string().trim().min(10, "Describe el curso con al menos 10 caracteres.").max(10_000, "Es demasiado largo."),
-  price: z
-    .string()
-    .trim()
-    .transform((v) => Number(v.replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")))
-    .pipe(z.number({ message: "Escribe un número." }).min(0, "No puede ser negativo.").max(99_999_999, "Es demasiado alto.")),
   category: z.enum(["voice", "vocal_technique", "sheet_music", "piano", "guitar", "theory", "other"]),
   level: z.enum(["all", "beginner", "intermediate", "advanced"]),
   mode: z.enum(["live", "recorded", "hybrid"]),
   instrument: optText(80),
   duration: optText(80),
-});
+  ...offerShape,
+})
+  .superRefine(checkOffers)
+  .transform(cleanOffers);
 
 async function teacher() {
   const supabase = await createClient();
@@ -52,12 +52,12 @@ export async function saveTeacherCourse(_: ActionState, fd: FormData): Promise<A
     title: fd.get("title") ?? "",
     short_description: fd.get("short_description") ?? "",
     description: fd.get("description") ?? "",
-    price: fd.get("price") ?? "",
     category: fd.get("category"),
     level: fd.get("level"),
     mode: fd.get("mode"),
     instrument: fd.get("instrument") ?? "",
     duration: fd.get("duration") ?? "",
+    ...readOffers(fd),
   });
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors);
   const id = fd.get("id") ? uuid.safeParse(fd.get("id")) : null;
@@ -92,14 +92,14 @@ const pathOf = (url: string | null | undefined) => {
 async function setImage(ctx: NonNullable<Awaited<ReturnType<typeof teacher>>>, id: string, imageUrl: string | null) {
   const { data: c } = await ctx.supabase
     .from("courses")
-    .select("id,title,short_description,description,price,category,level,mode,instrument,duration,image_url")
+    .select(`id,title,short_description,description,category,level,mode,instrument,duration,image_url,${OFFER_FIELDS}`)
     .eq("id", id)
     .eq("teacher_id", ctx.userId)
     .maybeSingle<CourseRow>();
   if (!c) return { error: { message: "Este curso no es tuyo." }, before: null };
   const { id: _id, image_url: before, ...fields } = c;
   void _id;
-  const { error } = await ctx.supabase.rpc("save_teacher_course", { p_course_id: id, p_payload: { ...fields, price: String(fields.price), image_url: imageUrl } });
+  const { error } = await ctx.supabase.rpc("save_teacher_course", { p_course_id: id, p_payload: { ...fields, image_url: imageUrl } });
   return { error, before };
 }
 

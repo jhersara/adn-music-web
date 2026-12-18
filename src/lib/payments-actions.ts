@@ -80,3 +80,43 @@ function friendly(message: string) {
   if (/proveedor de pago(s)? .*desactivado|no hay un proveedor/i.test(message)) return "Los pagos en línea todavía no están activos. Escríbenos y te ayudamos a inscribirte.";
   return message;
 }
+
+const freeInput = z.object({
+  courseId: z.uuid(),
+  slug: z.string().regex(/^[a-z0-9-]{1,120}$/),
+  modality: z.enum(["recorded", "private", "group"]),
+  code: z.string().trim().max(40).optional().default(""),
+});
+
+/** Inscripción gratis en una modalidad concreta del curso (la base revisa que esa modalidad valga 0). */
+export async function enrollFreeModality(_: CheckoutState, fd: FormData): Promise<CheckoutState> {
+  const parsed = freeInput.safeParse({ courseId: fd.get("courseId"), slug: fd.get("slug"), modality: fd.get("modality"), code: fd.get("code") ?? "" });
+  if (!parsed.success) return fail("No pudimos identificar el curso. Recarga la página.");
+  const { courseId, slug, modality, code } = parsed.data;
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) redirect(`/login?next=${encodeURIComponent(`/cursos/${slug}`)}`);
+  const { error } = await supabase.rpc("enroll_free_modality", { p_course_id: courseId, p_modality: modality, p_code: code || null });
+  if (error) return fail(error.message);
+  redirect("/panel?inscrito=1");
+}
+
+export type CouponState =
+  | { ok: true; code: string; original: number; discount: number; final: number; at: number }
+  | { ok: false; error: string; login?: boolean; at: number }
+  | null;
+
+/** Revisa un cupón en una modalidad del curso y devuelve cuánto queda por pagar. No gasta el cupón. */
+export async function applyCoupon(_: CouponState, fd: FormData): Promise<CouponState> {
+  const parsed = freeInput.safeParse({ courseId: fd.get("courseId"), slug: fd.get("slug"), modality: fd.get("modality"), code: fd.get("code") ?? "" });
+  if (!parsed.success) return { ok: false, error: "No pudimos identificar el curso. Recarga la página.", at: Date.now() };
+  const { courseId, modality, code } = parsed.data;
+  if (!code) return { ok: false, error: "Escribe el código del cupón.", at: Date.now() };
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) return { ok: false, error: "Inicia sesión para usar tu cupón.", login: true, at: Date.now() };
+  const { data, error } = await supabase.rpc("quote_coupon", { p_course_id: courseId, p_modality: modality, p_code: code });
+  if (error || !data) return { ok: false, error: error?.message ?? "No pudimos revisar el cupón.", at: Date.now() };
+  const q = data as { code: string; original: number; discount: number; final: number };
+  return { ok: true, code: q.code, original: Number(q.original), discount: Number(q.discount), final: Number(q.final), at: Date.now() };
+}

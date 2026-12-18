@@ -6,7 +6,7 @@ import { BrandMark } from "@/components/brand";
 import { courseImage } from "@/components/catalog/course-card";
 import { ScrollRow } from "@/components/home/scroll-row";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
-import { type Course, courseLabel, formatPrice, labelFor } from "@/lib/courses";
+import { type Course, courseLabel, formatPrice, getEnabledModalities, labelFor, modalityLine } from "@/lib/courses";
 import { getInstruments } from "@/lib/instruments";
 import { SECTION_DEFAULTS, type HomeSections, type PlanCard } from "@/lib/home-sections";
 import { safeHref } from "@/lib/homepage";
@@ -94,7 +94,7 @@ function priceLabel(c: Course) {
 
 export async function FeaturedCourses({ courses, content, title }: { courses: Course[]; content: HomeSections["courses"]; title: ReactNode }) {
   if (!courses.length) return null;
-  const instruments = await getInstruments();
+  const [instruments, enabled] = await Promise.all([getInstruments(), getEnabledModalities()]);
   const free = 3 - courses.length;
   return (
     <section className="container-page pb-24 md:pb-32" aria-labelledby="t-destacados">
@@ -124,7 +124,9 @@ export async function FeaturedCourses({ courses, content, title }: { courses: Co
                     sizes="(min-width: 768px) 380px, 100vw"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <span className="absolute top-4 left-4 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-bold backdrop-blur">{labelFor.mode(c.mode)}</span>
+                  {modalityLine(c, enabled) && (
+                    <span className="absolute top-4 left-4 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-bold backdrop-blur">{modalityLine(c, enabled)}</span>
+                  )}
                 </div>
                 <div className="mt-5 flex items-start justify-between gap-4">
                   <div>

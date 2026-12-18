@@ -6,13 +6,15 @@ import { Guitar, Music2, Plus, Search, Star } from "lucide-react";
 import { type Instrument, INSTRUMENT_FIELDS, instrumentOf } from "@/lib/instruments";
 import { Badge, EmptyState, PageHeader, Skeleton, Table } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/guard";
-import { CATEGORY_OPTIONS, MODE_OPTIONS, labelOf, money, number } from "@/lib/admin/shared";
+import { CATEGORY_OPTIONS, labelOf, money, number } from "@/lib/admin/shared";
+import { DeleteDemoCourses } from "@/components/admin/course-extras";
+import { ALL_ENABLED, type CourseOffer, OFFER_FIELDS, offersOf } from "@/lib/modalities";
 import { FlashToast } from "@/components/toast";
 import { statusOf } from "@/lib/course-status";
 
 export const metadata: Metadata = { title: "Cursos" };
 
-type Row = {
+type Row = CourseOffer & {
   id: string;
   title: string;
   slug: string | null;
@@ -26,6 +28,7 @@ type Row = {
   ownership: string;
   featured: boolean;
   lessons_count: number;
+  is_demo: boolean;
   enrollments: { count: number }[];
 };
 
@@ -45,7 +48,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
 
   let query = supabase
     .from("courses")
-    .select("id,title,slug,image_url,category,instrument,mode,price,currency,status,ownership,featured,lessons_count,enrollments(count)")
+    .select(`id,title,slug,image_url,category,instrument,mode,price,currency,status,ownership,featured,lessons_count,is_demo,${OFFER_FIELDS},enrollments(count)`)
     .order("sort_order")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -57,10 +60,11 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
   if (estado !== "maestros") query = query.neq("status", "draft");
   if (q) query = query.ilike("title", `%${q.replace(/[%_]/g, "")}%`);
 
-  const [{ data, error }, { count: pending }, { data: instruments }] = await Promise.all([
+  const [{ data, error }, { count: pending }, { data: instruments }, { count: demos }] = await Promise.all([
     query.returns<Row[]>(),
     supabase.from("courses").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
     supabase.from("instruments").select(INSTRUMENT_FIELDS).returns<Instrument[]>(),
+    supabase.from("courses").select("id", { count: "exact", head: true }).eq("is_demo", true),
   ]);
   if (error) {
     return <p role="alert" className="text-sm text-danger">No se pudieron cargar los cursos.</p>;
@@ -69,6 +73,14 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
   return (
     <>
       {sp.borrado === "1" && <FlashToast message="Curso borrado." />}
+      {(demos ?? 0) > 0 && (
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-brand/40 bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">
+            <strong>Hay {demos} cursos demo</strong> para ver cómo se ve la web con varios cursos. Bórralos cuando subas los reales.
+          </p>
+          <DeleteDemoCourses count={demos ?? 0} />
+        </div>
+      )}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <nav aria-label="Filtrar por estado" className="-mx-1 flex gap-1 overflow-x-auto px-1">
           {FILTERS.map((f) => (
@@ -162,7 +174,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
                   </div>
                 </div>
               </td>
-              <td className="text-muted">{labelOf(MODE_OPTIONS, c.mode)}</td>
+              <td className="text-muted">{offersOf(c, ALL_ENABLED).map((o) => o.label).join(" · ") || "—"}</td>
               <td className="text-right tabular-nums">{Number(c.price) === 0 ? "Gratis" : money(c.price, c.currency)}</td>
               <td className="text-right tabular-nums">{number(c.lessons_count)}</td>
               <td className="text-right tabular-nums">{number(c.enrollments?.[0]?.count ?? 0)}</td>
@@ -170,6 +182,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
                 <span className="flex flex-wrap gap-1.5">
                   <Badge tone={statusOf(c.status).tone}>{statusOf(c.status).label}</Badge>
                   {c.ownership === "teacher" && <Badge>Maestro</Badge>}
+                  {c.is_demo && <Badge tone="brand">Demo</Badge>}
                 </span>
               </td>
             </tr>

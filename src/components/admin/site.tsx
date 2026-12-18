@@ -159,6 +159,9 @@ export type Settings = {
   default_commission_rate: number;
   custom_class_commission_rate: number;
   payout_threshold: number;
+  modality_recorded_enabled: boolean;
+  modality_private_enabled: boolean;
+  modality_group_enabled: boolean;
 };
 
 export function SettingsForm({ settings }: { settings: Settings }) {
@@ -170,6 +173,16 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <Select name="default_currency" label="Moneda principal" state={state} defaultValue={settings.default_currency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} hint="La que se usa en métricas y en cursos nuevos." />
               <TextInput name="support_email" label="Correo de soporte" type="email" state={state} defaultValue={settings.support_email ?? ""} placeholder="hola@adnmusic.co" />
+            </div>
+          </Group>
+          <Group
+            title="Modalidades de clase"
+            description="Apaga una modalidad para quitarla de toda la web: no sale en ningún curso ni en los filtros. Los precios de cada curso se guardan, así que al volver a encenderla todo reaparece."
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Toggle name="modality_recorded_enabled" label="Cursos pregrabados" description="Clases grabadas que el estudiante ve a su ritmo." defaultChecked={settings.modality_recorded_enabled} />
+              <Toggle name="modality_private_enabled" label="Clases 1 a 1" description="Clases en vivo, un maestro y un estudiante." defaultChecked={settings.modality_private_enabled} />
+              <Toggle name="modality_group_enabled" label="Clases grupales en vivo" description="Clases en vivo con varios estudiantes." defaultChecked={settings.modality_group_enabled} />
             </div>
           </Group>
           <Group title="Comisiones" description="Qué parte de cada venta se queda la academia. El resto es para el maestro.">

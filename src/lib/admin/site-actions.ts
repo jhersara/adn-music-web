@@ -141,17 +141,24 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
       custom_class_commission_rate: fd.get("custom_class_commission_rate"),
       payout_threshold: fd.get("payout_threshold"),
     });
+  const modalities = {
+    modality_recorded_enabled: fd.get("modality_recorded_enabled") === "on",
+    modality_private_enabled: fd.get("modality_private_enabled") === "on",
+    modality_group_enabled: fd.get("modality_group_enabled") === "on",
+  };
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors);
 
   const { error } = await admin.supabase
     .from("app_settings")
     .update({
       ...parsed.data,
+      ...modalities,
       updated_at: new Date().toISOString(),
     })
     .eq("key", "main");
   if (error) return dbError(error);
   updateTag("settings");
+  updateTag("modalities");
   refresh();
   return ok("Ajustes guardados.");
 }

@@ -4,14 +4,15 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { OwnCourseForm } from "@/components/teacher/own-course-form";
 import { requireUser } from "@/lib/panel";
+import { getEnabledModalities } from "@/lib/courses";
 import { courseTerms } from "@/lib/teacher-courses";
 
 export const metadata: Metadata = { title: "Crear curso", robots: { index: false } };
 
 async function NewCourse() {
   const { supabase } = await requireUser("/docente/cursos/nuevo", "teacher");
-  const terms = await courseTerms(supabase);
-  return <OwnCourseForm currency={terms.currency} commission={terms.commission} />;
+  const [terms, enabled] = await Promise.all([courseTerms(supabase), getEnabledModalities()]);
+  return <OwnCourseForm currency={terms.currency} commission={terms.commission} enabled={enabled} />;
 }
 
 export default function NewOwnCoursePage() {

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Music2 } from "lucide-react";
-import { type Course, courseLabel, formatPrice, labelFor } from "@/lib/courses";
+import { type Course, courseLabel, formatPrice, getEnabledModalities, labelFor, modalityLine } from "@/lib/courses";
 import { getInstruments } from "@/lib/instruments";
 
 const STORAGE_HOST = "qudiuffkkwtgbvykgfmz.supabase.co";
@@ -32,14 +32,16 @@ export function CourseCover({ course, sizes, priority }: { course: Course; sizes
 }
 
 export async function CourseCard({ course }: { course: Course }) {
-  const instrument = courseLabel(course, await getInstruments());
+  const [instruments, enabled] = await Promise.all([getInstruments(), getEnabledModalities()]);
+  const instrument = courseLabel(course, instruments);
+  const modes = modalityLine(course, enabled);
   const href = course.slug ? `/cursos/${course.slug}` : "/cursos";
   return (
     <article className="group relative flex flex-col gap-4">
       <CourseCover course={course} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
       <div className="flex flex-wrap gap-2 text-xs text-muted">
         <span className="rounded-full border border-line px-2.5 py-1">{instrument}</span>
-        <span className="rounded-full border border-line px-2.5 py-1">{labelFor.mode(course.mode)}</span>
+        {modes && <span className="rounded-full border border-line px-2.5 py-1">{modes}</span>}
         <span className="rounded-full border border-line px-2.5 py-1">{labelFor.level(course.level)}</span>
       </div>
       <h2 className="display text-[1.6rem] transition-colors group-hover:text-brand">

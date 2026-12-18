@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight, Clock, ListMusic, Sparkles } from "lucide-react";
 import { courseImage } from "@/components/catalog/course-card";
 import { ArrowDot, tiltCard } from "@/components/home/sections";
-import { type Course, formatPrice, labelFor } from "@/lib/courses";
+import { type Course, formatPrice, labelFor, modalityLine, priceLabel } from "@/lib/courses";
+import type { EnabledModalities } from "@/lib/modalities";
 import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { type Instrument, instrumentPhoto } from "@/lib/instruments";
 
@@ -24,18 +25,20 @@ const hrefOf = (c: Course) => (c.slug ? `/cursos/${c.slug}` : "/cursos");
 /** Inclinación de cada tarjeta, para que la cuadrícula se vea "suelta", como en la portada. */
 const TILT = [-2, 1.5, -1, 2, -1.5, 1];
 
-function Price({ c, className = "" }: { c: Course; className?: string }) {
+function Price({ c, enabled, className = "" }: { c: Course; enabled: EnabledModalities; className?: string }) {
   const compare = Number(c.compare_at_price ?? 0);
+  const p = priceLabel(c, enabled);
   return (
-    <p className={`flex items-baseline gap-2 font-extrabold tabular-nums ${className}`}>
-      {formatPrice(c.price, c.currency)}
-      {compare > Number(c.price) && <s className="text-[0.7em] font-normal text-muted">{formatPrice(compare, c.currency)}</s>}
+    <p className={`flex flex-wrap items-baseline gap-x-2 font-extrabold tabular-nums ${className}`}>
+      {p.from && <span className="text-[0.6em] font-bold text-muted">Desde</span>}
+      {p.text}
+      {compare > p.lowest && <s className="text-[0.7em] font-normal text-muted">{formatPrice(compare, c.currency)}</s>}
     </p>
   );
 }
 
 /** El primer curso de la lista, en grande. */
-export function FeaturedCourse({ course: c, instrument }: { course: Course; instrument?: Instrument }) {
+export function FeaturedCourse({ course: c, instrument, enabled }: { course: Course; instrument?: Instrument; enabled: EnabledModalities }) {
   return (
     <Link href={hrefOf(c)} className="group relative grid overflow-hidden rounded-[32px] border border-line bg-surface transition-colors hover:border-line-strong md:grid-cols-[1.15fr_1fr]">
       <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto md:min-h-[28rem]">
@@ -48,7 +51,7 @@ export function FeaturedCourse({ course: c, instrument }: { course: Course; inst
       </div>
       <div className="flex flex-col p-7 md:p-10">
         <p className="text-xs font-bold tracking-[0.12em] text-muted uppercase">
-          {nameOf(c, instrument)} · {labelFor.mode(c.mode)} · {labelFor.level(c.level)}
+          {[nameOf(c, instrument), modalityLine(c, enabled), labelFor.level(c.level)].filter(Boolean).join(" · ")}
         </p>
         <h2 className="display mt-4 text-[clamp(2.25rem,5vw,4rem)] transition-colors group-hover:text-brand">{c.title}</h2>
         {c.short_description && <p className="mt-4 text-muted">{c.short_description}</p>}
@@ -73,7 +76,7 @@ export function FeaturedCourse({ course: c, instrument }: { course: Course; inst
           </dl>
         )}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-8">
-          <Price c={c} className="text-2xl" />
+          <Price c={c} enabled={enabled} className="text-2xl" />
           <span className="btn btn-primary">
             Ver curso <ArrowUpRight size={16} aria-hidden="true" />
           </span>
@@ -84,7 +87,7 @@ export function FeaturedCourse({ course: c, instrument }: { course: Course; inst
 }
 
 /** Tarjeta inclinada de cada curso. */
-export function CourseTile({ course: c, index, instrument }: { course: Course; index: number; instrument?: Instrument }) {
+export function CourseTile({ course: c, index, instrument, enabled }: { course: Course; index: number; instrument?: Instrument; enabled: EnabledModalities }) {
   return (
     <Link href={hrefOf(c)} style={{ rotate: `${TILT[index % TILT.length]}deg` }} className={`${tiltCard} flex h-full flex-col bg-surface`}>
       <div className="relative aspect-[16/11] overflow-hidden">
@@ -100,10 +103,10 @@ export function CourseTile({ course: c, index, instrument }: { course: Course; i
       <div className="flex flex-1 flex-col p-6">
         <h2 className="display text-[1.75rem]">{c.title}</h2>
         <p className="mt-2 text-sm text-muted">
-          {labelFor.mode(c.mode)} · {labelFor.level(c.level)}
+          {[modalityLine(c, enabled), labelFor.level(c.level)].filter(Boolean).join(" · ")}
         </p>
         <div className="mt-auto flex items-center justify-between gap-4 pt-6">
-          <Price c={c} />
+          <Price c={c} enabled={enabled} />
           <ArrowDot />
         </div>
       </div>

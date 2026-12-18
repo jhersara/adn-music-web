@@ -2,8 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { type Instrument, instrumentOf } from "@/lib/instruments";
+import { ALL_ENABLED, type CourseOffer, type EnabledModalities, MODALITIES, OFFER_FIELDS, offersOf } from "@/lib/modalities";
 
-export type Course = {
+export type Course = CourseOffer & {
   id: string;
   title: string;
   slug: string | null;
@@ -20,10 +21,12 @@ export type Course = {
   mode: string;
   lessons_count: number;
   featured: boolean;
+  is_demo: boolean;
+  teacher_id: string | null;
 };
 
-const FIELDS =
-  "id,title,slug,short_description,description,price,compare_at_price,currency,image_url,duration,category,instrument,level,mode,lessons_count,featured";
+export const COURSE_FIELDS = `id,title,slug,short_description,description,price,compare_at_price,currency,image_url,duration,category,instrument,level,mode,lessons_count,featured,is_demo,teacher_id,${OFFER_FIELDS}`;
+const FIELDS = COURSE_FIELDS;
 
 /** Instrumentos: slug de la URL (en español) → categoría en la base de datos. */
 export const INSTRUMENTS = [
@@ -95,19 +98,63 @@ export async function getCourseSlugById(id: string): Promise<string | null> {
 
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
+export type OutlineLesson = { n: number; title: string; minutes: number; preview: boolean };
+export type OutlineModule = { id: string; title: string; lessons: OutlineLesson[] };
+
+/** Temario público de un curso: módulos y títulos de lecciones publicadas (sin su contenido). */
+export async function getCourseOutline(courseId: string): Promise<OutlineModule[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("courses", `outline:${courseId}`);
+  const { data } = await createPublicClient().rpc("course_outline", { p_course_id: courseId });
+  const modules: OutlineModule[] = [];
+  let n = 0;
+  for (const r of (data ?? []) as { module_id: string; module_title: string; lesson_title: string | null; duration_minutes: number; is_preview: boolean }[]) {
+    let m = modules.find((x) => x.id === r.module_id);
+    if (!m) modules.push((m = { id: r.module_id, title: r.module_title, lessons: [] }));
+    if (r.lesson_title) m.lessons.push({ n: ++n, title: r.lesson_title, minutes: r.duration_minutes, preview: r.is_preview });
+  }
+  return modules;
+}
+
+/** Modalidades encendidas en Ajustes. Se invalida con la etiqueta "modalities". */
+export async function getEnabledModalities(): Promise<EnabledModalities> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("modalities");
+  const { data, error } = await createPublicClient().rpc("enabled_modalities");
+  const row = (data as { recorded: boolean; private: boolean; group: boolean }[] | null)?.[0];
+  if (error || !row) return ALL_ENABLED;
+  return { recorded: row.recorded, private: row.private, group: row.group };
+}
+
+/** Texto corto de las modalidades de un curso, por ejemplo "Pregrabado · 1 a 1". */
+export const modalityLine = (c: Course, enabled: EnabledModalities) =>
+  offersOf(c, enabled)
+    .map((o) => o.label)
+    .join(" · ");
+
+/** Precio que se muestra en tarjetas: el más bajo de lo que se ofrece ("Desde" si hay varios distintos). */
+export function priceLabel(c: Course, enabled: EnabledModalities) {
+  const prices = offersOf(c, enabled).map((o) => o.price);
+  if (!prices.length) return { text: formatPrice(c.price, c.currency), from: false, lowest: Number(c.price) };
+  const lowest = Math.min(...prices);
+  return { text: formatPrice(lowest, c.currency), from: new Set(prices).size > 1, lowest };
+}
+
 export type CatalogFilters = { instrumento?: string; modo?: string; nivel?: string; q?: string };
 
 /** Nombre del instrumento de un curso (el del panel; si no tiene, el de su categoría). */
 export const courseLabel = (c: Course, instruments: Instrument[]) => instrumentOf(c, instruments)?.name ?? labelFor.category(c.category);
 
-export function filterCourses(courses: Course[], f: CatalogFilters, instruments: Instrument[]) {
-  const mode = MODES.find((m) => m.slug === f.modo)?.value;
+export function filterCourses(courses: Course[], f: CatalogFilters, instruments: Instrument[], enabled: EnabledModalities = ALL_ENABLED) {
+  const mode = MODALITIES.find((m) => m.slug === f.modo && enabled[m.key])?.key;
   const level = LEVELS.find((l) => l.slug === f.nivel)?.value;
   const q = f.q ? normalize(f.q.trim()).slice(0, 80) : "";
   return courses.filter(
     (c) =>
       (!f.instrumento || instrumentOf(c, instruments)?.slug === f.instrumento) &&
-      (!mode || c.mode === mode) &&
+      (!mode || offersOf(c, enabled).some((o) => o.key === mode)) &&
       (!level || c.level === level || c.level === "all") &&
       (!q || normalize(`${c.title} ${c.short_description ?? ""} ${courseLabel(c, instruments)}`).includes(q)),
   );

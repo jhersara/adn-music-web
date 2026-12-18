@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/clases", 0.9, "weekly"),
     ...LANDINGS.map((l) => page(`/clases/${l.slug}`, 0.9, "weekly")),
     page("/cursos", 0.9, "daily"),
-    ...courses.filter((c) => c.slug).map((c) => page(`/cursos/${c.slug}`, 0.8, "weekly")),
+    ...courses.filter((c) => c.slug && !c.is_demo).map((c) => page(`/cursos/${c.slug}`, 0.8, "weekly")),
     page("/maestros", 0.7, "weekly"),
     ...teachers.map((t) => page(`/maestros/${t.id}`, 0.6, "monthly")),
     page("/programas/esposas-de-pastores", 0.7, "monthly"),

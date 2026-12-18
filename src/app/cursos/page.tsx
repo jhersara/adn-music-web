@@ -9,7 +9,7 @@ import { CourseTile, FeaturedCourse, HelpCard } from "@/components/catalog/showc
 import { CatalogFiltersBar } from "@/components/catalog/filters";
 import { Eyebrow } from "@/components/home/sections";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
-import { type CatalogFilters, filterCourses, getActiveCourses } from "@/lib/courses";
+import { type CatalogFilters, filterCourses, getActiveCourses, getEnabledModalities } from "@/lib/courses";
 import { getInstruments, instrumentOf } from "@/lib/instruments";
 
 export const metadata: Metadata = {
@@ -33,13 +33,13 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/cursos">["s
     nivel: pick(sp.nivel),
     q: pick(sp.q),
   };
-  const [all, instruments] = await Promise.all([getActiveCourses(), getInstruments()]);
-  const courses = filterCourses(all, current, instruments);
+  const [all, instruments, enabled] = await Promise.all([getActiveCourses(), getInstruments(), getEnabledModalities()]);
+  const courses = filterCourses(all, current, instruments, enabled);
   const [first, ...rest] = courses;
 
   return (
     <>
-      <CatalogFiltersBar current={current} instruments={instruments} />
+      <CatalogFiltersBar current={current} instruments={instruments} enabled={enabled} />
       <p className="mt-8 text-sm text-muted" aria-live="polite">
         {courses.length === 1 ? "1 curso" : `${courses.length} cursos`}
       </p>
@@ -56,7 +56,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/cursos">["s
       ) : (
         <>
           <div className="mt-6">
-            <FeaturedCourse course={first} instrument={instrumentOf(first, instruments)} />
+            <FeaturedCourse course={first} instrument={instrumentOf(first, instruments)} enabled={enabled} />
           </div>
           {rest.length === 0 ? (
             <div className="mt-12">
@@ -75,7 +75,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/cursos">["s
             >
               {rest.map((c, i) => (
                 <li key={c.id}>
-                  <CourseTile course={c} index={i} instrument={instrumentOf(c, instruments)} />
+                  <CourseTile course={c} index={i} instrument={instrumentOf(c, instruments)} enabled={enabled} />
                 </li>
               ))}
               <li>
