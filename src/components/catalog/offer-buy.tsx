@@ -4,13 +4,7 @@ import { useActionState, useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Lock, TicketPercent } from "lucide-react";
 import { applyCoupon, type CouponState, enrollFreeModality, startCheckout } from "@/lib/payments-actions";
-
-/** Cómo se inscribe el estudiante en esta tarjeta. */
-export type BuyMode =
-  | { kind: "signup"; href: string; loginHref: string }
-  | { kind: "free" }
-  | { kind: "checkout" }
-  | { kind: "contact"; whatsapp: string | null; email: string | null };
+import { type BuyMode, enrollHref } from "@/lib/enroll";
 
 type Props = {
   courseId: string;
@@ -188,7 +182,7 @@ function ContactButton({ p, whatsapp, email }: { p: Props; whatsapp: string | nu
               {coupon.login && (
                 <>
                   {" "}
-                  <Link href={`/login?next=${encodeURIComponent(`/cursos/${p.slug}`)}`} className="font-bold underline">
+                  <Link href={`/login?next=${encodeURIComponent(enrollHref(p.slug, p.modality))}`} className="font-bold underline">
                     Iniciar sesión
                   </Link>
                 </>
@@ -201,7 +195,7 @@ function ContactButton({ p, whatsapp, email }: { p: Props; whatsapp: string | nu
       )}
       {target ? (
         <a href={target} target="_blank" rel="noopener noreferrer" className={ctaClass}>
-          <Cta label="Inscribirme" featured={p.featured} />
+          <Cta label={whatsapp ? "Inscribirme por WhatsApp" : "Inscribirme por correo"} featured={p.featured} />
         </a>
       ) : (
         <p className={`rounded-xl border p-3 text-center text-sm ${p.featured ? "border-ink/25" : "border-line text-muted"}`}>Las inscripciones abren muy pronto.</p>
@@ -228,28 +222,10 @@ function CouponResult({ p, applied }: { p: Props; applied: Extract<NonNullable<C
   );
 }
 
-/** Acción de cada tarjeta de modalidad en la página del curso. */
+/** Paso final de la página de pago: cupón, total y botón para inscribirse o pagar. */
 export function OfferBuy(p: Props) {
   const m = p.mode;
-  if (m.kind === "signup") {
-    return (
-      <div className="grid gap-3">
-        {p.price > 0 && (
-          <p className={`text-sm ${p.featured ? "text-on-brand/80" : "text-muted"}`}>
-            ¿Tienes un cupón?{" "}
-            <Link href={m.loginHref} className="font-bold underline underline-offset-2">
-              Inicia sesión
-            </Link>{" "}
-            para usarlo.
-          </p>
-        )}
-        <Link href={m.href} className={ctaClass}>
-          <Cta label={p.price === 0 ? "Inscribirme gratis" : "Inscribirme"} featured={p.featured} />
-        </Link>
-      </div>
-    );
-  }
-  if (m.kind === "free") return <FreeButton p={p} label="Inscribirme gratis" />;
+  if (m.kind === "free") return <FreeButton p={p} label="Confirmar inscripción gratis" />;
   if (m.kind === "checkout") return <CheckoutButton p={p} />;
   return <ContactButton p={p} whatsapp={m.whatsapp} email={m.email} />;
 }

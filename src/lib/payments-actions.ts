@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { enrollHref } from "@/lib/enroll";
 import { z } from "zod";
 import { SITE_URL, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -95,7 +96,7 @@ export async function enrollFreeModality(_: CheckoutState, fd: FormData): Promis
   const { courseId, slug, modality, code } = parsed.data;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) redirect(`/login?next=${encodeURIComponent(`/cursos/${slug}`)}`);
+  if (!claims?.claims?.sub) redirect(`/login?next=${encodeURIComponent(enrollHref(slug, modality))}`);
   const { error } = await supabase.rpc("enroll_free_modality", { p_course_id: courseId, p_modality: modality, p_code: code || null });
   if (error) return fail(error.message);
   redirect("/panel?inscrito=1");

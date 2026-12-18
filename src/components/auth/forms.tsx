@@ -26,6 +26,12 @@ function useNext() {
   return useSearchParams().get("next") ?? "";
 }
 
+/** Si viene de inscribirse en un curso, le recordamos que al terminar sigue directo al pago. */
+function EnrollNote({ next, children }: { next: string; children: React.ReactNode }) {
+  if (!/^\/cursos\/[^/]+\/inscripcion/.test(next)) return null;
+  return <FormAlert tone="info">{children}</FormAlert>;
+}
+
 function SentTo({ email, children }: { email?: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-4 rounded-2xl border border-line bg-ink-soft p-4">
@@ -64,6 +70,12 @@ export function RegisterForm() {
 
   return (
     <div className="grid gap-6">
+      <EnrollNote next={next}>
+        Crea tu cuenta y sigues directo a tu inscripción. ¿Ya tienes una?{" "}
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-bold underline underline-offset-2">
+          Inicia sesión
+        </Link>
+      </EnrollNote>
       {GOOGLE && (
         <>
           <GoogleButton action={signInWithGoogle} next={next} />
@@ -141,6 +153,7 @@ export function LoginForm() {
 
   return (
     <div className="grid gap-6">
+      <EnrollNote next={next}>Inicia sesión y sigues directo a tu inscripción.</EnrollNote>
       {GOOGLE && (
         <>
           <GoogleButton action={signInWithGoogle} next={next} />

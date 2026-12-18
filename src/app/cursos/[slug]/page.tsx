@@ -3,11 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowUpRight, BadgeCheck, Check, ChevronDown, ListMusic, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, ListMusic, Play } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { courseImage } from "@/components/catalog/course-card";
-import { type BuyMode, OfferBuy } from "@/components/catalog/offer-buy";
 import { Eyebrow, tiltCard } from "@/components/home/sections";
 import { Rating, TeacherAvatar } from "@/components/teachers/teacher-card";
 import { alternates, jsonLd, openGraph, SITE_URL } from "@/lib/seo";
@@ -24,10 +23,11 @@ import {
   type OutlineModule,
 } from "@/lib/courses";
 import { type ModalityKey, type Offer, offersOf } from "@/lib/modalities";
-import { type PlanMode, SECTION_DEFAULTS } from "@/lib/home-sections";
+import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { getPublicTeacher, type PublicTeacher } from "@/lib/teachers-public";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS } from "@/lib/business";
+import { enrollHref, modalityPhotos } from "@/lib/enroll";
 import { getHomepage } from "@/lib/homepage";
 import { BrandMark, Wordmark } from "@/components/brand";
 
@@ -101,19 +101,105 @@ async function getViewer(courseId: string): Promise<Viewer> {
 
 type PlanPhotos = Record<ModalityKey, string>;
 
-function buyMode(course: Course, offer: Offer, viewer: Viewer): BuyMode {
-  const back = `/cursos/${course.slug}`;
-  if (!viewer.userId) return { kind: "signup", href: `/registro?next=${encodeURIComponent(back)}`, loginHref: `/login?next=${encodeURIComponent(back)}` };
-  if (offer.price === 0) return { kind: "free" };
-  // El pago en línea (Wompi) cobra el precio base del curso; para otra modalidad, la inscripción sigue por WhatsApp.
-  if (BUSINESS.paymentsEnabled && offer.price === Number(course.price)) return { kind: "checkout" };
-  return { kind: "contact", whatsapp: BUSINESS.whatsapp || null, email: BUSINESS.email || null };
+/** Botón de la tarjeta: lleva a la página de pago (si no hay sesión, primero a crear la cuenta y luego vuelve). */
+function CardCta({ href, label, featured }: { href: string; label: string; featured: boolean }) {
+  return (
+    <Link
+      href={href}
+      className="group/cta flex w-full items-center justify-between gap-4 rounded-full py-1 font-extrabold focus-visible:outline-2 focus-visible:outline-offset-4"
+    >
+      <span>{label}</span>
+      <span
+        aria-hidden="true"
+        className={`grid size-11 shrink-0 place-items-center rounded-full transition-transform duration-300 group-hover/cta:-rotate-45 ${featured ? "bg-ink text-paper" : "bg-brand text-on-brand"}`}
+      >
+        <ArrowRight size={18} />
+      </span>
+    </Link>
+  );
 }
 
-/** Tarjeta de modalidad con el mismo diseño de "Aprende a tu manera" del inicio. */
-function OfferCard({ course, offer, viewer, photo, index }: { course: Course; offer: Offer; viewer: Viewer; photo: string; index: number }) {
-  const featured = offer.recommended;
+function OfferPrice({ offer, currency, featured, muted }: { offer: Offer; currency: string; featured: boolean; muted: string }) {
+  return (
+    <div>
+      {offer.listPrice != null && (
+        <p className={`text-base font-bold ${muted}`}>
+          <span className="sr-only">Precio normal: </span>
+          <s className={`tabular-nums decoration-2 ${featured ? "decoration-ink" : "decoration-brand"}`}>{formatPrice(offer.listPrice, currency)}</s>
+        </p>
+      )}
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className={`display tabular-nums ${offer.price === 0 ? "text-[2.25rem]" : "text-[2.5rem]"}`}>{formatPrice(offer.price, currency)}</span>
+        {offer.note && <span className={`text-sm font-bold ${muted}`}>{offer.note}</span>}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Tarjeta de modalidad con el mismo diseño de "Aprende a tu manera" del inicio.
+ * Si el curso tiene una sola modalidad, la tarjeta se abre a lo ancho (foto a un lado, detalles al otro).
+ */
+function OfferCard({
+  course,
+  offer,
+  enrolled,
+  photo,
+  index,
+  wide = false,
+}: {
+  course: Course;
+  offer: Offer;
+  enrolled: boolean;
+  photo: string;
+  index: number;
+  wide?: boolean;
+}) {
+  const featured = offer.recommended || wide;
   const muted = featured ? "text-on-brand/75" : "text-muted";
+  const action = enrolled ? (
+    <p className={`text-sm font-bold ${muted}`}>Ya estás inscrito en este curso.</p>
+  ) : (
+    <div className="grid gap-3">
+      {offer.price > 0 && <p className={`text-sm ${muted}`}>¿Tienes un cupón? Lo aplicas en el siguiente paso.</p>}
+      <CardCta href={enrollHref(course.slug ?? "", offer.key)} label={offer.price === 0 ? "Inscribirme gratis" : "Inscribirme"} featured={featured} />
+    </div>
+  );
+  const benefits = offer.benefits.length > 0 && (
+    <ul className={`mt-6 grid flex-1 content-start ${wide ? "gap-3 text-base" : "gap-2.5 text-[15px]"}`}>
+      {offer.benefits.map((pt) => (
+        <li key={pt} className="flex items-start gap-3">
+          <Check size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${featured ? "" : "text-brand"}`} />
+          {pt}
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (wide) {
+    return (
+      <article
+        style={{ rotate: "-1deg" }}
+        className={`${tiltCard} mx-auto grid w-full max-w-5xl border-brand bg-brand text-on-brand focus-within:rotate-0! md:grid-cols-[1fr_1.15fr]`}
+      >
+        <div className="relative h-56 overflow-hidden sm:h-72 md:h-auto md:min-h-[28rem]">
+          <Image src={photo} alt="" fill sizes="(min-width: 768px) 480px, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgb(255_90_0/0.9)_100%)] md:bg-[linear-gradient(90deg,transparent_50%,rgb(255_90_0)_100%)]" />
+          <span className="absolute top-4 left-4 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-paper">Única modalidad</span>
+        </div>
+        <div className="flex flex-col p-7 pt-5 md:p-10">
+          <h3 className="display text-[clamp(2rem,4vw,2.75rem)]">{offer.title}</h3>
+          <p className={`mt-2 max-w-md text-sm ${muted}`}>{offer.blurb}</p>
+          <div className="mt-6">
+            <OfferPrice offer={offer} currency={course.currency} featured muted={muted} />
+          </div>
+          {benefits}
+          <div className="mt-auto max-w-sm pt-8">{action}</div>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <li className="shrink-0 snap-center">
       <article
@@ -132,44 +218,10 @@ function OfferCard({ course, offer, viewer, photo, index }: { course: Course; of
           <h3 className="display text-[2rem]">{offer.title}</h3>
           <p className={`mt-2 text-sm ${muted}`}>{offer.blurb}</p>
           <div className="mt-6">
-            {offer.listPrice != null && (
-              <p className={`text-base font-bold ${muted}`}>
-                <span className="sr-only">Precio normal: </span>
-                <s className={`tabular-nums decoration-2 ${featured ? "decoration-ink" : "decoration-brand"}`}>{formatPrice(offer.listPrice, course.currency)}</s>
-              </p>
-            )}
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className={`display tabular-nums ${offer.price === 0 ? "text-[2.25rem]" : "text-[2.5rem]"}`}>{formatPrice(offer.price, course.currency)}</span>
-              {offer.note && <span className={`text-sm font-bold ${muted}`}>{offer.note}</span>}
-            </p>
+            <OfferPrice offer={offer} currency={course.currency} featured={featured} muted={muted} />
           </div>
-          {offer.benefits.length > 0 && (
-            <ul className="mt-6 grid flex-1 content-start gap-2.5 text-[15px]">
-              {offer.benefits.map((pt) => (
-                <li key={pt} className="flex items-start gap-3">
-                  <Check size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${featured ? "" : "text-brand"}`} />
-                  {pt}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-auto pt-8">
-            {viewer.enrolled ? (
-              <p className={`text-sm font-bold ${muted}`}>Ya estás inscrito en este curso.</p>
-            ) : (
-              <OfferBuy
-                courseId={course.id}
-                slug={course.slug ?? ""}
-                modality={offer.key}
-                courseTitle={course.title}
-                offerTitle={offer.title}
-                price={offer.price}
-                currency={course.currency}
-                featured={featured}
-                mode={buyMode(course, offer, viewer)}
-              />
-            )}
-          </div>
+          {benefits}
+          <div className="mt-auto pt-8">{action}</div>
         </div>
       </article>
     </li>
@@ -190,14 +242,20 @@ async function Enrollment({ course, offers, photos }: { course: Course; offers: 
           </div>
         </div>
       )}
-      <ul
-        aria-label="Formas de tomar el curso"
-        className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-[max(1.25rem,calc((100vw_-_1180px)/2))] pt-6 pb-10 [scrollbar-width:none] md:px-[max(2rem,calc((100vw_-_1180px)/2))] lg:justify-center lg:gap-8 [&::-webkit-scrollbar]:hidden"
-      >
-        {offers.map((o, i) => (
-          <OfferCard key={o.key} course={course} offer={o} viewer={viewer} photo={photos[o.key]} index={i} />
-        ))}
-      </ul>
+      {offers.length === 1 ? (
+        <div className="container-page pt-10 pb-6">
+          <OfferCard course={course} offer={offers[0]} enrolled={viewer.enrolled} photo={photos[offers[0].key]} index={0} wide />
+        </div>
+      ) : (
+        <ul
+          aria-label="Formas de tomar el curso"
+          className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-[max(1.25rem,calc((100vw_-_1180px)/2))] pt-6 pb-10 [scrollbar-width:none] md:px-[max(2rem,calc((100vw_-_1180px)/2))] lg:justify-center lg:gap-8 [&::-webkit-scrollbar]:hidden"
+        >
+          {offers.map((o, i) => (
+            <OfferCard key={o.key} course={course} offer={o} enrolled={viewer.enrolled} photo={photos[o.key]} index={i} />
+          ))}
+        </ul>
+      )}
       <div className="container-page">
         {!viewer.userId && (
           <p className="text-sm text-muted">
@@ -324,10 +382,7 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
     course.teacher_id ? getPublicTeacher(course.teacher_id) : null,
     getHomepage(),
   ]);
-  // Las fotos de cada modalidad son las de las tarjetas "Aprende a tu manera" del inicio (se cambian en Sitio web).
-  const planPhoto = (mode: PlanMode, i: number) =>
-    sections.plans.cards.find((c) => c.mode === mode)?.photo || SECTION_DEFAULTS.plans.cards[i].photo;
-  const photos: PlanPhotos = { recorded: planPhoto("recorded", 0), group: planPhoto("live", 1), private: planPhoto("none", 2) };
+  const photos: PlanPhotos = modalityPhotos(sections.plans.cards);
   const instrument = instrumentOf(course, instruments);
   const landing = LANDINGS.find((l) => l.category === (instrument ? instrument.category : course.category));
   const label = instrument?.name ?? labelFor.category(course.category);
