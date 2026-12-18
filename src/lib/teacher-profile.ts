@@ -4,7 +4,7 @@ import { type Course, formatPrice, getEnabledModalities, labelFor } from "@/lib/
 import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { getInstruments, instrumentOf, instrumentPhoto } from "@/lib/instruments";
 import { MODALITIES, type ModalityKey, offersOf } from "@/lib/modalities";
-import { getPublicTeacher, type PublicReview, type PublicTeacher } from "@/lib/teachers-public";
+import { getPublicTeacher, getPublicTeachers, type PublicReview, type PublicTeacher } from "@/lib/teachers-public";
 import { BUSINESS, whatsappLink } from "@/lib/business";
 
 export type TeacherCourse = {
@@ -71,4 +71,26 @@ export async function getTeacherProfile(id: string): Promise<TeacherView | null>
     (BUSINESS.email ? `mailto:${BUSINESS.email}?subject=${encodeURIComponent(`Clase 1 a 1 con ${teacher.name}`)}` : null);
 
   return { teacher, courses, reviews, teaches, modalities, hero, avatar: courseImage(teacher.avatar_url), privateHref, privateCourse };
+}
+
+export type TeacherListItem = {
+  teacher: PublicTeacher;
+  href: string;
+  avatar: string | null;
+  courses: number;
+  instruments: number;
+  cover: string;
+};
+
+/** Maestros activos con lo que muestra /maestros: foto, cursos e instrumentos. */
+export async function getTeacherList(): Promise<TeacherListItem[]> {
+  const teachers = await getPublicTeachers();
+  const items = await Promise.all(
+    teachers.map(async (t) => {
+      const v = await getTeacherProfile(t.id);
+      if (!v) return null;
+      return { teacher: t, href: `/maestros/${t.id}`, avatar: v.avatar, courses: v.courses.length, instruments: v.teaches.length, cover: v.hero };
+    }),
+  );
+  return items.filter((i): i is TeacherListItem => i !== null);
 }
