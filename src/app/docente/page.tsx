@@ -1,99 +1,106 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowUpRight, CalendarClock, Users, Video } from "lucide-react";
-import { dateTime } from "@/lib/panel";
+import { courseImage } from "@/components/catalog/course-card";
+import { dayKey, type HomeTodo, TeacherHomeView } from "@/components/teacher/home-view";
+import { labelFor } from "@/lib/courses";
+import { SECTION_DEFAULTS } from "@/lib/home-sections";
+import { getInstruments, instrumentOf, instrumentPhoto } from "@/lib/instruments";
 import { profileMissing, teacherPortal } from "@/lib/teacher";
 
 export const metadata: Metadata = { title: "Panel del maestro", robots: { index: false } };
 
 type Session = { id: string; title: string; starts_at: string; meeting_url: string | null; status: string; course: { title: string } | null; student: { name: string } | null };
+type CourseInfo = { id: string; image_url: string | null; category: string; instrument: string | null };
 
 const nowMs = () => Date.now();
+const fallbackPhoto = SECTION_DEFAULTS.learn.cards[0].photo;
 
 async function Overview() {
-  const { supabase, profile, portal } = await teacherPortal("/docente");
+  const { supabase, userId, profile, portal } = await teacherPortal("/docente");
   const now = nowMs();
-  const { data: sessions } = await supabase
-    .from("class_sessions")
-    .select("id,title,starts_at,meeting_url,status,course:courses!fk_class_sessions_course_id(title),student:profiles!fk_class_sessions_student_id(name)")
-    .gte("starts_at", new Date(now - 60 * 60 * 1000).toISOString())
-    .neq("status", "cancelled")
-    .order("starts_at")
-    .limit(6)
-    .returns<Session[]>();
-  const missing = profileMissing(profile);
+  const courseIds = portal.courses.map((c) => c.id);
+  const [{ data: sessions }, { data: info }, { data: subs }, { data: finance }, { data: me }, instruments] = await Promise.all([
+    supabase
+      .from("class_sessions")
+      .select("id,title,starts_at,meeting_url,status,course:courses!fk_class_sessions_course_id(title),student:profiles!fk_class_sessions_student_id(name)")
+      .gte("starts_at", new Date(now - 60 * 60 * 1000).toISOString())
+      .neq("status", "cancelled")
+      .order("starts_at")
+      .limit(6)
+      .returns<Session[]>(),
+    courseIds.length
+      ? supabase.from("courses").select("id,image_url,category,instrument").in("id", courseIds).returns<CourseInfo[]>()
+      : Promise.resolve({ data: [] as CourseInfo[] }),
+    courseIds.length
+      ? supabase
+          .from("assignment_submissions")
+          .select("status,assignment:assignments!inner(course_id)")
+          .in("assignment.course_id", courseIds)
+          .in("status", ["submitted", "late"])
+          .returns<{ status: string }[]>()
+      : Promise.resolve({ data: [] as { status: string }[] }),
+    supabase.rpc("get_teacher_finance"),
+    supabase.from("profiles").select("avatar_url").eq("id", userId).maybeSingle<{ avatar_url: string | null }>(),
+    getInstruments(),
+  ]);
+
   const active = (courseId: string) => portal.enrollments.filter((e) => e.courseId === courseId && e.status === "active").length;
-  const firstName = profile.name?.split(" ")[0] ?? "";
+  const activeTotal = new Set(portal.enrollments.filter((e) => e.status === "active").map((e) => e.student.id)).size;
+  const list = sessions ?? [];
+  const next = list[0];
+  const todayCount = list.filter((s) => dayKey(new Date(s.starts_at).getTime()) === dayKey(now)).length;
+  const avatar = courseImage(me?.avatar_url ?? null);
+
+  const courses = portal.courses.map((c) => {
+    const row = info?.find((i) => i.id === c.id);
+    const inst = row ? instrumentOf(row, instruments) : undefined;
+    return {
+      id: c.id,
+      title: c.title,
+      status: c.status,
+      students: active(c.id),
+      cover: courseImage(row?.image_url ?? null) ?? instrumentPhoto(inst) ?? fallbackPhoto,
+      instrument: inst?.name ?? (row ? labelFor.category(row.category) : ""),
+    };
+  });
+
+  // Lo que el maestro tiene pendiente, con datos reales.
+  const toGrade = subs?.length ?? 0;
+  const missing = profileMissing(profile);
+  const hasMethod = Boolean((finance as { payment_method: unknown } | null)?.payment_method);
+  const todos: HomeTodo[] = [
+    ...(toGrade ? [{ text: `${toGrade} ${toGrade === 1 ? "entrega" : "entregas"} por calificar`, href: "/docente/tareas", hot: true }] : []),
+    ...(missing.length ? [{ text: `Completa tu perfil (${missing.join(", ")}) para enviar evidencias de clase y recibir pagos`, href: "/docente/perfil", hot: true }] : []),
+    ...(finance && !hasMethod ? [{ text: "Agrega tu cuenta (Nequi o banco) para recibir tus pagos", href: "/docente/pagos" }] : []),
+  ];
 
   return (
-    <>
-      <h1 className="text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Hola{firstName ? `, ${firstName}` : ""}.</h1>
-      {missing.length > 0 && (
-        <Link href="/docente/perfil" className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-brand/40 bg-brand-soft p-4 text-sm">
-          <span>Completa tu perfil ({missing.join(", ")}) para poder enviar evidencias de clase y recibir pagos.</span>
-          <ArrowUpRight size={18} aria-hidden="true" className="shrink-0 text-brand" />
-        </Link>
-      )}
-
-      <div className="mt-14 grid gap-14 lg:grid-cols-[1.6fr_1fr]">
-        <section aria-labelledby="t-cursos">
-          <h2 id="t-cursos" className="text-xs font-bold tracking-[0.12em] text-muted uppercase">Mis cursos</h2>
-          {portal.courses.length ? (
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {portal.courses.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/docente/estudiantes#curso-${c.id}`} className="block h-full rounded-2xl border border-line bg-ink-soft p-5 transition-colors hover:border-line-strong">
-                    <p className="display text-[1.35rem] leading-tight">{c.title}</p>
-                    <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-                      <Users size={15} aria-hidden="true" /> {active(c.id)} {active(c.id) === 1 ? "estudiante activo" : "estudiantes activos"}
-                    </p>
-                    {c.status !== "published" && <p className="mt-1 text-xs text-muted">No publicado</p>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 rounded-2xl border border-dashed border-line-strong p-6 text-sm text-muted">
-              Aún no tienes cursos asignados. Cuando la academia te asigne uno, aparecerá aquí con sus estudiantes.
-            </p>
-          )}
-        </section>
-
-        <section aria-labelledby="t-clases">
-          <h2 id="t-clases" className="text-xs font-bold tracking-[0.12em] text-muted uppercase">Próximas clases</h2>
-          {sessions?.length ? (
-            <ul className="mt-4 grid gap-3">
-              {sessions.map((s) => (
-                <li key={s.id} className="rounded-2xl border border-line p-4">
-                  <p className="font-bold">{s.title}</p>
-                  <p className="mt-1 text-sm text-muted">{s.course?.title ?? (s.student ? `Clase personalizada · ${s.student.name}` : "Clase")}</p>
-                  <p className="mt-2 flex items-center gap-2 text-sm first-letter:uppercase">
-                    <CalendarClock size={15} aria-hidden="true" className="text-brand" /> {dateTime(s.starts_at)}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {s.meeting_url && new Date(s.starts_at).getTime() <= now + 15 * 60 * 1000 && (
-                      <a href={s.meeting_url} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
-                        <Video size={16} aria-hidden="true" /> Entrar
-                      </a>
-                    )}
-                    <Link href={`/docente/clases/${s.id}`} className="btn btn-ghost btn-sm">Asistencia</Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 rounded-2xl border border-dashed border-line-strong p-6 text-sm text-muted">No tienes clases programadas.</p>
-          )}
-        </section>
-      </div>
-    </>
+    <TeacherHomeView
+      now={now}
+      name={profile.name ?? ""}
+      avatar={avatar}
+      courses={courses}
+      activeTotal={activeTotal}
+      todayCount={todayCount}
+      todos={todos}
+      next={
+        next
+          ? {
+              id: next.id,
+              title: next.title,
+              startsAt: new Date(next.starts_at).getTime(),
+              meetingUrl: next.meeting_url,
+              subtitle: next.course?.title ?? (next.student ? `Clase personalizada · ${next.student.name}` : "Clase"),
+            }
+          : null
+      }
+    />
   );
 }
 
 export default function TeacherHome() {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-3xl bg-surface" />}>
+    <Suspense fallback={<div className="h-80 animate-pulse rounded-[32px] bg-surface" />}>
       <Overview />
     </Suspense>
   );
