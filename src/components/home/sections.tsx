@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, Check, Quote } from "lucide-react
 import { BrandMark } from "@/components/brand";
 import { courseImage } from "@/components/catalog/course-card";
 import { ScrollRow } from "@/components/home/scroll-row";
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { type Course, formatPrice, labelFor } from "@/lib/courses";
 import { SECTION_DEFAULTS, type HomeSections, type PlanCard } from "@/lib/home-sections";
 import { safeHref } from "@/lib/homepage";
@@ -107,7 +108,7 @@ export function FeaturedCourses({ courses, content, title }: { courses: Course[]
           </div>
         }
       />
-      <ul className="mt-12 grid gap-x-6 gap-y-12 md:grid-cols-3">
+      <AnimatedContent as="ul" distance={40} duration={0.8} ease="expo.out" stagger={0.1} threshold={0.15} className="mt-12 grid gap-x-6 gap-y-12 md:grid-cols-3">
         {courses.map((c) => {
           const compare = Number(c.compare_at_price ?? 0);
           return (
@@ -157,7 +158,7 @@ export function FeaturedCourses({ courses, content, title }: { courses: Course[]
             </Link>
           </li>
         )}
-      </ul>
+      </AnimatedContent>
     </section>
   );
 }
@@ -175,7 +176,7 @@ function planPrice(card: PlanCard, courses: Course[]) {
   return { price: formatPrice(Number(min.price), min.currency), from: true, per: card.per.trim() };
 }
 
-export function PlansCarousel({ content, courses, fallbackHref }: { content: HomeSections["plans"]; courses: Course[]; fallbackHref: string }) {
+export function PlansCarousel({ content, courses, fallbackHref, title }: { content: HomeSections["plans"]; courses: Course[]; fallbackHref: string; title: ReactNode }) {
   const cards = content.cards.filter((c) => c.visible && c.name.trim());
   if (!cards.length) return null;
   return (
@@ -183,16 +184,19 @@ export function PlansCarousel({ content, courses, fallbackHref }: { content: Hom
       <div className="container-page">
         <Head
           eyebrow={content.eyebrow}
-          title={
-            <h2 id="t-planes" className="display text-[clamp(2.4rem,6.5vw,5rem)]">
-              {content.title}
-            </h2>
-          }
+          title={title}
           body={content.body}
         />
       </div>
-      <ul
+      <AnimatedContent
+        as="ul"
         aria-label={content.eyebrow || "Formas de aprender"}
+        distance={70}
+        rotate={-5}
+        duration={0.9}
+        ease="expo.out"
+        stagger={0.1}
+        threshold={0.1}
         className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-[max(1.25rem,calc((100vw_-_1180px)/2))] pt-6 pb-10 [scrollbar-width:none] md:px-[max(2rem,calc((100vw_-_1180px)/2))] lg:justify-center lg:gap-8 [&::-webkit-scrollbar]:hidden"
       >
         {cards.map((p, i) => {
@@ -238,7 +242,7 @@ export function PlansCarousel({ content, courses, fallbackHref }: { content: Hom
             </li>
           );
         })}
-      </ul>
+      </AnimatedContent>
     </section>
   );
 }
@@ -297,7 +301,8 @@ export function ProgramsShowcase({ content, title }: { content: HomeSections["pr
         <Head eyebrow={content.eyebrow} title={title} body={content.body} />
         <ul className="mt-14 grid gap-14 md:gap-20">
           {items.map((p, i) => (
-            <li key={`${p.title}-${i}`} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
+            <li key={`${p.title}-${i}`}>
+              <AnimatedContent distance={40} duration={0.8} ease="expo.out" stagger={0.12} threshold={0.2} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
               <div className={`relative aspect-[16/11] overflow-hidden rounded-[28px] ${i % 2 ? "md:order-2" : ""}`}>
                 <Image src={p.photo} alt="" fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover" />
               </div>
@@ -311,6 +316,7 @@ export function ProgramsShowcase({ content, title }: { content: HomeSections["pr
                   </Link>
                 )}
               </div>
+              </AnimatedContent>
             </li>
           ))}
         </ul>

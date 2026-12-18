@@ -144,7 +144,14 @@ export default async function HomePage() {
         )}
 
         {/* Formas de aprender y precios */}
-        {sections.show_plans && <PlansCarousel content={sections.plans} courses={courses} fallbackHref={oneOnOne} />}
+        {sections.show_plans && (
+          <PlansCarousel
+            content={sections.plans}
+            courses={courses}
+            fallbackHref={oneOnOne}
+            title={<SectionTitle id="t-planes" text={sections.plans.title} className="max-w-3xl text-[clamp(2.4rem,6.5vw,5rem)]" />}
+          />
+        )}
 
         {/* Cómo funciona */}
         {home.show_how_it_works && (
