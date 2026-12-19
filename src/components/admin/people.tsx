@@ -83,6 +83,7 @@ export type AdminUser = {
   isActive: boolean;
   bio: string | null;
   specialty: string | null;
+  canCreateCourses?: boolean;
 };
 
 export function UserEditor({ user, isSelf }: { user: AdminUser; isSelf: boolean }) {
@@ -119,6 +120,14 @@ export function UserEditor({ user, isSelf }: { user: AdminUser; isSelf: boolean 
             <input type="hidden" name="isActive" value="on" />
           ) : (
             <Toggle name="isActive" label="Cuenta activa" description="Si la desactivas, la persona no podrá entrar ni comprar." defaultChecked={user.isActive} />
+          )}
+          {user.role === "teacher" && (
+            <Toggle
+              name="canCreateCourses"
+              label="Puede crear sus propios cursos"
+              description="Si lo activas, este maestro verá «Crear curso» en su panel y podrá enviar cursos a revisión. Sin el permiso, solo la academia crea cursos."
+              defaultChecked={Boolean(user.canCreateCourses)}
+            />
           )}
           <div className="flex gap-2">
             <Submit>Guardar</Submit>

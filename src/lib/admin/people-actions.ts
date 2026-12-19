@@ -91,6 +91,12 @@ export async function updateUser(_: ActionState, fd: FormData): Promise<ActionSt
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors);
   const { error } = await admin.supabase.rpc("update_admin_user", { p_user_id: id.data, p_payload: parsed.data });
   if (error) return dbError(error);
+  // Permiso para crear sus propios cursos: solo aplica a maestros; si deja de serlo, se le quita.
+  const { error: permErr } = await admin.supabase.rpc("set_teacher_course_permission", {
+    p_teacher_id: id.data,
+    p_allowed: parsed.data.role === "teacher" && fd.get("canCreateCourses") === "on",
+  });
+  if (permErr) return dbError(permErr);
   updateTag("teachers");
   refresh();
   return ok("Usuario actualizado.");

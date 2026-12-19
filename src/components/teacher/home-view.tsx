@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   BookPlus,
+  CalendarDays,
   CalendarPlus,
   CircleCheck,
   ClipboardCheck,
@@ -20,6 +21,7 @@ export type HomeCourse = {
   cover: string;
   instrument: string;
   students: number;
+  href: string;
 };
 export type HomeSession = {
   id: string;
@@ -38,6 +40,7 @@ export type TeacherHomeData = {
   todayCount: number;
   next: HomeSession | null;
   todos: HomeTodo[];
+  canCreate: boolean;
 };
 
 const SHORTCUTS = [
@@ -45,9 +48,19 @@ const SHORTCUTS = [
   { label: "Dejar una tarea", href: "/docente/tareas", icon: ClipboardCheck },
   { label: "Subir contenido", href: "/docente/contenido", icon: FolderUp },
   { label: "Mis estudiantes", href: "/docente/estudiantes", icon: Users },
-  { label: "Crear curso", href: "/docente/cursos/nuevo", icon: BookPlus },
   { label: "Ver ganancias", href: "/docente/pagos", icon: WalletCards },
 ] as const;
+const CREATE = {
+  label: "Crear curso",
+  href: "/docente/cursos/nuevo",
+  icon: BookPlus,
+} as const;
+// Sin permiso para crear cursos, ese lugar lo ocupa el calendario.
+const CALENDAR = {
+  label: "Mi calendario",
+  href: "/docente/calendario",
+  icon: CalendarDays,
+} as const;
 
 export const TZ = "America/Bogota";
 export const dayKey = (ms: number) =>
@@ -108,7 +121,13 @@ export function TeacherHomeView({
   todayCount,
   next,
   todos,
+  canCreate,
 }: TeacherHomeData) {
+  const shortcuts = [
+    ...SHORTCUTS.slice(0, 4),
+    canCreate ? CREATE : CALENDAR,
+    SHORTCUTS[4],
+  ];
   const firstName = name.split(" ")[0] ?? "";
   const nextMs = next?.startsAt ?? 0;
   return (
@@ -232,7 +251,7 @@ export function TeacherHomeView({
         aria-label="Atajos"
         className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3"
       >
-        {SHORTCUTS.map((a) => (
+        {shortcuts.map((a) => (
           <Link
             key={a.href}
             href={a.href}
@@ -278,7 +297,7 @@ export function TeacherHomeView({
             {courses.map((c, i) => (
               <li key={c.id} className="shrink-0 snap-start">
                 <Link
-                  href={`/docente/cursos/${c.id}`}
+                  href={c.href}
                   style={{ rotate: `${[-1.5, 1, -1, 1.5][i % 4]}deg` }}
                   className={`${tiltCard} flex h-full w-[15.5rem] flex-col overflow-hidden bg-surface`}
                 >
@@ -320,15 +339,18 @@ export function TeacherHomeView({
         ) : (
           <div className="mt-6 flex flex-col items-start gap-4 rounded-2xl border border-dashed border-line-strong p-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted">
-              Aún no tienes cursos. Crea el primero o espera a que la academia
-              te asigne uno.
+              {canCreate
+                ? "Aún no tienes cursos. Crea el primero o espera a que la academia te asigne uno."
+                : "Aún no tienes cursos. Cuando la academia te asigne uno, aparecerá aquí."}
             </p>
-            <Link
-              href="/docente/cursos/nuevo"
-              className="btn btn-primary btn-sm"
-            >
-              <BookPlus size={16} aria-hidden="true" /> Crear curso
-            </Link>
+            {canCreate && (
+              <Link
+                href="/docente/cursos/nuevo"
+                className="btn btn-primary btn-sm"
+              >
+                <BookPlus size={16} aria-hidden="true" /> Crear curso
+              </Link>
+            )}
           </div>
         )}
       </section>

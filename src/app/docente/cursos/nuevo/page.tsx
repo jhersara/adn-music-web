@@ -10,7 +10,15 @@ import { courseTerms } from "@/lib/teacher-courses";
 export const metadata: Metadata = { title: "Crear curso", robots: { index: false } };
 
 async function NewCourse() {
-  const { supabase } = await requireUser("/docente/cursos/nuevo", "teacher");
+  const { supabase, profile } = await requireUser("/docente/cursos/nuevo", "teacher");
+  if (!profile.can_create_courses) {
+    return (
+      <div className="rounded-2xl border border-dashed border-line-strong p-6">
+        <p className="font-bold">Aún no tienes permiso para crear cursos.</p>
+        <p className="mt-1 text-sm text-muted">Los cursos los crea la academia. Si quieres crear y vender los tuyos, pídele el permiso a la academia.</p>
+      </div>
+    );
+  }
   const [terms, enabled] = await Promise.all([courseTerms(supabase), getEnabledModalities()]);
   return <OwnCourseForm currency={terms.currency} commission={terms.commission} enabled={enabled} />;
 }

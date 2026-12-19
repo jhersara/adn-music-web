@@ -23,7 +23,12 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/usuario
   const rol = typeof sp.rol === "string" && ROLE_OPTIONS.some((r) => r.value === sp.rol) ? sp.rol : "";
 
   const { data, error } = await supabase.rpc("get_admin_users", { p_search: q || null, p_role: rol || null });
-  const users = (data ?? []) as (AdminUser & { createdAt: string })[];
+  const raw = (data ?? []) as (AdminUser & { createdAt: string })[];
+  const teacherIds = raw.filter((u) => u.role === "teacher").map((u) => u.id);
+  const { data: perms } = teacherIds.length
+    ? await supabase.from("profiles").select("id,can_create_courses").in("id", teacherIds).returns<{ id: string; can_create_courses: boolean }[]>()
+    : { data: [] as { id: string; can_create_courses: boolean }[] };
+  const users = raw.map((u) => ({ ...u, canCreateCourses: Boolean(perms?.find((p) => p.id === u.id)?.can_create_courses) }));
 
   return (
     <>
@@ -74,6 +79,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/usuario
                     <p className="flex flex-wrap items-center gap-2 font-semibold">
                       <span className="truncate">{u.name}</span>
                       <Badge tone={u.role === "admin" ? "brand" : u.role === "teacher" ? "success" : "neutral"}>{labelOf(ROLE_OPTIONS, u.role)}</Badge>
+                      {u.role === "teacher" && u.canCreateCourses && <Badge tone="brand">Crea cursos</Badge>}
                       {!u.isActive && <Badge tone="danger">Desactivado</Badge>}
                       {u.id === me.id && <span className="text-xs text-muted">(tú)</span>}
                     </p>
@@ -95,7 +101,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/usuario
 export default function UsersPage(props: PageProps<"/admin/usuarios">) {
   return (
     <>
-      <PageHeader title="Usuarios" description="Estudiantes, maestros y administradores. Cambia roles, edita perfiles de maestros o desactiva cuentas." />
+      <PageHeader title="Usuarios" description="Estudiantes, maestros y administradores. Cambia roles, edita perfiles de maestros, da permiso para crear cursos o desactiva cuentas." />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Users searchParams={props.searchParams} />
       </Suspense>

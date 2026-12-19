@@ -18,10 +18,12 @@ export type Profile = {
   notification_email: boolean | null;
   notification_whatsapp: boolean | null;
   reminder_minutes: number | null;
+  /** Solo maestros: si la academia le dio permiso para crear sus propios cursos. */
+  can_create_courses: boolean;
 };
 
 const PROFILE_COLUMNS =
-  "id,name,role,is_active,address,bio,specialty,phone,city,country,timezone,notification_email,notification_whatsapp,reminder_minutes";
+  "id,name,role,is_active,address,bio,specialty,phone,city,country,timezone,notification_email,notification_whatsapp,reminder_minutes,can_create_courses";
 
 /**
  * Usuario con sesión y su perfil. Si no hay sesión, lo manda a iniciar sesión y vuelve a `back`.

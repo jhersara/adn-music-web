@@ -10,7 +10,7 @@ import { profileMissing, teacherPortal } from "@/lib/teacher";
 export const metadata: Metadata = { title: "Panel del maestro", robots: { index: false } };
 
 type Session = { id: string; title: string; starts_at: string; meeting_url: string | null; status: string; course: { title: string } | null; student: { name: string } | null };
-type CourseInfo = { id: string; image_url: string | null; category: string; instrument: string | null };
+type CourseInfo = { id: string; image_url: string | null; category: string; instrument: string | null; ownership: string };
 
 const nowMs = () => Date.now();
 const fallbackPhoto = SECTION_DEFAULTS.learn.cards[0].photo;
@@ -29,7 +29,7 @@ async function Overview() {
       .limit(6)
       .returns<Session[]>(),
     courseIds.length
-      ? supabase.from("courses").select("id,image_url,category,instrument").in("id", courseIds).returns<CourseInfo[]>()
+      ? supabase.from("courses").select("id,image_url,category,instrument,ownership").in("id", courseIds).returns<CourseInfo[]>()
       : Promise.resolve({ data: [] as CourseInfo[] }),
     courseIds.length
       ? supabase
@@ -59,6 +59,8 @@ async function Overview() {
       title: c.title,
       status: c.status,
       students: active(c.id),
+      // Los cursos propios se editan en «Mis cursos»; los de la academia llevan a sus estudiantes.
+      href: row?.ownership === "teacher" ? `/docente/cursos/${c.id}` : `/docente/estudiantes#curso-${c.id}`,
       cover: courseImage(row?.image_url ?? null) ?? instrumentPhoto(inst) ?? fallbackPhoto,
       instrument: inst?.name ?? (row ? labelFor.category(row.category) : ""),
     };
@@ -83,6 +85,7 @@ async function Overview() {
       activeTotal={activeTotal}
       todayCount={todayCount}
       todos={todos}
+      canCreate={profile.can_create_courses}
       next={
         next
           ? {
