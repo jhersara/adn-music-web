@@ -1,225 +1,577 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Eye, MousePointerClick, UserPlus, Wallet } from "lucide-react";
-import { BarChart, RankList } from "@/components/admin/charts";
-import { Card, CardHeader, PageHeader, PageSkeleton, Stat, Table } from "@/components/admin/ui";
+import { Suspense, type ReactNode } from "react";
+import { Download, Lightbulb } from "lucide-react";
+import { PageSkeleton } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/guard";
 import { money, number } from "@/lib/admin/shared";
+import {
+  PERIODS,
+  type SiteAnalytics,
+  dayLabel,
+  hourLabel,
+  loadSiteAnalytics,
+  parseDays,
+} from "@/lib/admin/site-analytics";
 
 export const metadata: Metadata = { title: "Analítica" };
 
-type Events = {
-  periodDays: number;
-  totalEvents: number;
-  eventCounts: Record<string, number>;
-  topPages: { pagePath: string; count: number }[];
-  daily: { date: string; pageViews: number; ctaClicks: number; registrations: number; enrollments: number; payments: number }[];
-  funnel: { registrations: number; enrollments: number; payments: number };
-};
-type Monthly = { monthly: { key: string; label: string; revenue: number; enrollments: number; completed: number }[]; conversionRate: number };
+const pct = (a: number, b: number) =>
+  b
+    ? `${((a / b) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`
+    : "—";
+const plural = (n: number, one: string, many: string) =>
+  `${number(n)} ${n === 1 ? one : many}`;
 
-const EVENT_LABEL: Record<string, string> = {
-  page_view: "Páginas vistas",
-  course_view: "Cursos vistos",
-  cta_click: "Clics en botones",
-  register_started: "Registros iniciados",
-  register_completed: "Registros completados",
-  login_completed: "Inicios de sesión",
-  enrollment_started: "Inscripciones iniciadas",
-  enrollment_completed: "Inscripciones completadas",
-  form_submitted: "Formularios enviados",
-  payment_completed: "Pagos completados",
-  live_class_joined: "Entradas a clases en vivo",
-};
-const PERIODS = [7, 30, 90];
-/** Fecha ISO de hace `n` días (componente de servidor: se calcula una vez por petición). */
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+/* ───────────────────────── Piezas ───────────────────────── */
 
-/** Agrupa días en barras legibles: días sueltos para 7, semanas para 30 y 90. */
-function bucket(daily: Events["daily"], days: number, pick: (d: Events["daily"][number]) => number) {
-  if (days <= 7) {
-    return daily.map((d) => ({ label: new Date(`${d.date}T12:00:00`).toLocaleDateString("es-CO", { weekday: "short" }), value: pick(d), title: d.date }));
-  }
-  const size = days <= 30 ? 7 : 14;
-  const out: { label: string; value: number; title: string }[] = [];
-  for (let i = daily.length; i > 0; i -= size) {
-    const chunk = daily.slice(Math.max(0, i - size), i);
-    const first = chunk[0]?.date ?? "";
-    out.unshift({
-      label: new Date(`${first}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "short" }),
-      value: chunk.reduce((s, d) => s + pick(d), 0),
-      title: `${first} a ${chunk.at(-1)?.date}`,
-    });
-  }
-  return out;
+function Panel({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="min-w-0 rounded-2xl border border-line bg-surface"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <h2 className="text-sm font-bold">{title}</h2>
+        {action}
+      </div>
+      <div className="p-5">{children}</div>
+    </section>
+  );
 }
 
-async function AnalyticsContent({ searchParams }: { searchParams: PageProps<"/admin/analitica">["searchParams"] }) {
-  const { supabase } = await requireAdmin();
-  const sp = await searchParams;
-  const days = PERIODS.includes(Number(sp.dias)) ? Number(sp.dias) : 30;
-  const since = daysAgo(days);
+function Kpi({
+  label,
+  value,
+  hint,
+  spark,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  spark?: { date: string; views: number }[];
+}) {
+  const max = Math.max(1, ...(spark ?? []).map((d) => d.views));
+  return (
+    <div className="grid min-w-0 content-start gap-2 rounded-2xl border border-line bg-surface p-4">
+      <span className="text-xs font-semibold text-muted">{label}</span>
+      <div className="flex items-end justify-between gap-3">
+        <span className="display truncate text-[2rem] tabular-nums">
+          {value}
+        </span>
+        {spark && (
+          <div
+            className="flex h-8 w-20 shrink-0 items-end gap-px"
+            aria-hidden="true"
+          >
+            {spark.map((d) => (
+              <div
+                key={d.date}
+                className={`flex-1 rounded-sm ${d.views ? "bg-brand" : "bg-surface-3"}`}
+                style={{
+                  height: d.views
+                    ? `${Math.max(8, (d.views / max) * 100)}%`
+                    : 2,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <span className="text-xs text-muted">{hint}</span>
+    </div>
+  );
+}
 
-  const [events, monthly, enrollments, invoices, settings] = await Promise.all([
-    supabase.rpc("get_admin_event_analytics", { p_days: days }),
-    supabase.rpc("get_admin_analytics"),
-    supabase.from("enrollments").select("course_id,status,progress_percent,created_at,courses(title)").limit(5000),
-    supabase.from("invoices").select("amount,currency,course_id,created_at,courses(title)").eq("status", "paid").gte("created_at", since).limit(5000),
-    supabase.from("app_settings").select("default_currency").limit(1).maybeSingle(),
-  ]);
-  const ev = events.data as Events | null;
-  const m = monthly.data as Monthly | null;
-  const currency = settings.data?.default_currency ?? "COP";
+/** Barras por día; el mejor día en naranja con su cifra. */
+function DailyChart({ daily }: { daily: SiteAnalytics["site"]["daily"] }) {
+  const max = Math.max(1, ...daily.map((d) => d.views));
+  const best = daily.reduce((m, d) => (d.views > m.views ? d : m), daily[0]);
+  const empty = daily.every((d) => d.views === 0);
+  const short = daily.length <= 7;
+  return (
+    <figure className="m-0 pt-6">
+      <div className="relative h-[210px]" aria-hidden="true">
+        <div className="absolute inset-0 flex flex-col justify-between">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="border-t border-line/60" />
+          ))}
+        </div>
+        <div
+          className={`relative flex h-full items-end ${daily.length > 45 ? "gap-px" : "gap-[3px] sm:gap-1.5"}`}
+        >
+          {daily.map((d) => {
+            const top = !empty && d.date === best.date;
+            return (
+              <div
+                key={d.date}
+                className="group relative flex h-full flex-1 items-end justify-center"
+              >
+                <div
+                  className={`w-full ${short ? "max-w-14" : ""} rounded-t-[3px] ${top ? "bg-brand" : d.views ? "bg-paper/55 group-hover:bg-paper" : "bg-surface-3"}`}
+                  style={{
+                    height: d.views
+                      ? `${Math.max(2, (d.views / max) * 100)}%`
+                      : 2,
+                  }}
+                />
+                {top && (
+                  <span className="absolute -top-7 left-1/2 -translate-x-1/2 rounded-md bg-brand px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-on-brand">
+                    {number(d.views)}
+                  </span>
+                )}
+                {!top && d.views > 0 && (
+                  <span className="pointer-events-none absolute -top-7 left-1/2 z-10 -translate-x-1/2 rounded-md bg-paper px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink opacity-0 group-hover:opacity-100">
+                    {dayLabel(d.date)} · {number(d.views)}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {empty && (
+          <p className="absolute inset-0 grid place-items-center text-sm text-muted">
+            Aún no hay visitas en este periodo.
+          </p>
+        )}
+      </div>
+      {short ? (
+        <div
+          className="mt-2 flex gap-1.5 text-xs text-muted capitalize"
+          aria-hidden="true"
+        >
+          {daily.map((d) => (
+            <span key={d.date} className="flex-1 text-center">
+              {new Date(`${d.date}T12:00:00`).toLocaleDateString("es-CO", {
+                weekday: "short",
+              })}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div
+          className="mt-2 flex justify-between text-xs text-muted"
+          aria-hidden="true"
+        >
+          <span>{dayLabel(daily[0].date)}</span>
+          <span>{dayLabel(daily[Math.floor(daily.length / 2)].date)}</span>
+          <span>{dayLabel(daily.at(-1)!.date)}</span>
+        </div>
+      )}
+      <figcaption className="sr-only">
+        Páginas vistas por día:{" "}
+        {daily
+          .filter((d) => d.views)
+          .map((d) => `${dayLabel(d.date)} ${d.views}`)
+          .join(", ") || "ninguna"}
+        .
+      </figcaption>
+    </figure>
+  );
+}
 
-  // Rendimiento por curso
-  type Agg = { id: string; title: string; enrolled: number; completed: number; progress: number; recent: number; revenue: number };
-  const byCourse = new Map<string, Agg>();
-  const get = (id: string, title?: string) => {
-    let a = byCourse.get(id);
-    if (!a) byCourse.set(id, (a = { id, title: title ?? "Curso", enrolled: 0, completed: 0, progress: 0, recent: 0, revenue: 0 }));
-    return a;
-  };
-  for (const e of (enrollments.data ?? []) as unknown as { course_id: string; status: string; progress_percent: number; created_at: string; courses: { title: string } | null }[]) {
-    if (e.status === "cancelled") continue;
-    const a = get(e.course_id, e.courses?.title);
-    a.enrolled += 1;
-    a.progress += e.progress_percent ?? 0;
-    if (e.status === "completed") a.completed += 1;
-    if (e.created_at >= since) a.recent += 1;
-  }
-  for (const i of (invoices.data ?? []) as unknown as { amount: number; currency: string; course_id: string | null; courses: { title: string } | null }[]) {
-    if (!i.course_id || i.currency !== currency) continue;
-    get(i.course_id, i.courses?.title).revenue += Number(i.amount);
-  }
-  const courses = [...byCourse.values()].sort((a, b) => b.revenue - a.revenue || b.enrolled - a.enrolled);
-  const totalEnrolled = courses.reduce((s, c) => s + c.enrolled, 0);
-  const totalCompleted = courses.reduce((s, c) => s + c.completed, 0);
-  const avgProgress = totalEnrolled ? Math.round(courses.reduce((s, c) => s + c.progress, 0) / totalEnrolled) : 0;
-  const periodRevenue = courses.reduce((s, c) => s + c.revenue, 0);
+function Funnel({ steps }: { steps: SiteAnalytics["funnel"] }) {
+  const top = Math.max(1, steps[0].value);
+  return (
+    <ol className="grid gap-2.5">
+      {steps.map((f, i) => (
+        <li
+          key={f.label}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5"
+        >
+          <div className="min-w-0">
+            <span className="font-semibold">{f.label}</span>
+            {i > 0 && (
+              <span className="ml-2 text-xs text-muted">
+                {pct(f.value, steps[i - 1].value)} del paso anterior
+              </span>
+            )}
+          </div>
+          <span className="font-bold tabular-nums">{number(f.value)}</span>
+          <div className="col-span-2 h-2.5 overflow-hidden rounded-full bg-surface-3">
+            <div
+              className="h-full rounded-full bg-brand"
+              style={{
+                width: f.value
+                  ? `${Math.min(100, Math.max(2, Math.sqrt(f.value / top) * 100))}%`
+                  : 0,
+              }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
-  const views = ev?.eventCounts.page_view ?? 0;
-  const funnel = ev?.funnel ?? { registrations: 0, enrollments: 0, payments: 0 };
-  const rate = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "—");
-
+function CourseTable({ a }: { a: SiteAnalytics }) {
+  const max = Math.max(1, ...a.courses.map((c) => c.views));
+  if (!a.courses.length)
+    return <p className="text-sm text-muted">Aún no hay cursos publicados.</p>;
   return (
     <>
-      <nav aria-label="Periodo" className="mb-6 flex flex-wrap gap-1">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-sm">
+          <caption className="sr-only">Rendimiento por curso</caption>
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="pb-3 font-semibold">Curso</th>
+              <th className="pb-3 font-semibold">Vistas</th>
+              <th className="pb-3 text-right font-semibold">Inscritos</th>
+              <th className="pb-3 text-right font-semibold">Nuevos</th>
+              <th className="pb-3 text-right font-semibold">Conversión</th>
+              <th className="pb-3 text-right font-semibold">Avance</th>
+              <th className="pb-3 text-right font-semibold">Ingresos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {a.courses.map((c) => (
+              <tr key={c.id} className="border-t border-line">
+                <td className="py-3 pr-4 font-semibold">
+                  <Link
+                    href={`/admin/cursos/${c.id}`}
+                    className="hover:underline"
+                  >
+                    {c.title}
+                  </Link>
+                </td>
+                <td className="py-3 pr-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-surface-3">
+                      <div
+                        className="h-full rounded-full bg-paper/70"
+                        style={{ width: `${(c.views / max) * 100}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`tabular-nums ${c.views ? "" : "text-danger"}`}
+                    >
+                      {number(c.views)}
+                    </span>
+                  </div>
+                </td>
+                <td className="py-3 text-right tabular-nums">
+                  {number(c.enrolled)}
+                </td>
+                <td className="py-3 text-right text-muted tabular-nums">
+                  {number(c.recent)}
+                </td>
+                <td className="py-3 text-right text-muted tabular-nums">
+                  {c.visits ? pct(c.recent, c.visits) : "—"}
+                </td>
+                <td className="py-3 text-right tabular-nums">
+                  {c.enrolled
+                    ? `${Math.round(c.progress / c.enrolled)} %`
+                    : "—"}
+                </td>
+                <td className="py-3 text-right font-semibold tabular-nums">
+                  {money(c.revenue, a.currency)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs text-muted">
+        Vistas, nuevos e ingresos son del periodo elegido. Conversión =
+        inscripciones nuevas ÷ visitas al curso. Ingresos solo en {a.currency}.
+      </p>
+    </>
+  );
+}
+
+function PageList({ pages }: { pages: SiteAnalytics["pages"] }) {
+  if (!pages.length)
+    return <p className="text-sm text-muted">Sin visitas todavía.</p>;
+  const max = pages[0].views;
+  return (
+    <ul className="grid gap-3">
+      {pages.map((p) => (
+        <li key={p.pagePath} className="grid gap-1.5">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate font-semibold">
+              {p.label}{" "}
+              <span className="font-normal text-muted-2">{p.pagePath}</span>
+            </span>
+            <span className="shrink-0 text-muted tabular-nums">
+              {number(p.views)}
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+            <div
+              className="h-full rounded-full bg-brand"
+              style={{ width: `${(p.views / max) * 100}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Franja de 24 horas: más naranja = más visitas. */
+function Hours({ hours }: { hours: number[] }) {
+  const max = Math.max(1, ...hours);
+  const peak = hours.indexOf(Math.max(...hours));
+  return (
+    <figure className="m-0">
+      <div
+        className="grid grid-cols-12 gap-1 sm:grid-cols-24"
+        aria-hidden="true"
+      >
+        {hours.map((n, h) => (
+          <div key={h} className="grid gap-1">
+            <div
+              title={`${hourLabel(h)}: ${n}`}
+              className="h-12 rounded-md"
+              style={{
+                background: n
+                  ? `rgb(255 90 0 / ${0.12 + (n / max) * 0.88})`
+                  : "var(--color-surface-3)",
+              }}
+            />
+            <span
+              className={`text-center text-[0.6rem] text-muted ${h % 3 ? "opacity-0" : ""}`}
+            >
+              {h}
+            </span>
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-3 text-sm text-muted">
+        {hours.some(Boolean) ? (
+          <>
+            Hora con más visitas:{" "}
+            <strong className="text-paper">{hourLabel(peak)}</strong> (hora de
+            Colombia)
+          </>
+        ) : (
+          "Aún no hay visitas en este periodo."
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ───────────────────────── Página ───────────────────────── */
+
+async function AnalyticsContent({
+  searchParams,
+}: {
+  searchParams: PageProps<"/admin/analitica">["searchParams"];
+}) {
+  const { supabase } = await requireAdmin();
+  const days = parseDays((await searchParams).dias);
+  const a = await loadSiteAnalytics(supabase, days);
+
+  const periods = (
+    <div className="flex flex-wrap items-center gap-2">
+      <nav
+        aria-label="Periodo"
+        className="inline-flex rounded-full border border-line p-1"
+      >
         {PERIODS.map((p) => (
           <Link
             key={p}
             href={p === 30 ? "/admin/analitica" : `/admin/analitica?dias=${p}`}
             aria-current={p === days ? "page" : undefined}
-            className="rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold text-muted hover:text-paper aria-[current=page]:border-paper aria-[current=page]:text-paper"
+            className="rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:text-paper aria-[current=page]:bg-paper aria-[current=page]:text-ink"
           >
-            Últimos {p} días
+            {p} días
           </Link>
         ))}
       </nav>
+      <a
+        href={`/admin/analitica/csv?dias=${days}`}
+        className="btn btn-ghost btn-sm"
+        download
+      >
+        <Download size={15} aria-hidden="true" /> Exportar CSV
+      </a>
+    </div>
+  );
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Páginas vistas" value={number(views)} hint={`${number(ev?.eventCounts.course_view ?? 0)} vistas de cursos`} icon={Eye} />
-        <Stat label="Registros" value={number(funnel.registrations)} hint={`Conversión de visitas: ${rate(funnel.registrations, views)}`} icon={UserPlus} />
-        <Stat label="Inscripciones" value={number(funnel.enrollments)} hint={`${rate(funnel.enrollments, funnel.registrations)} de los registros`} icon={MousePointerClick} />
-        <Stat label="Ingresos del periodo" value={money(periodRevenue, currency)} hint={`${number(funnel.payments)} pagos completados`} icon={Wallet} />
+  if ("error" in a) {
+    return (
+      <>
+        <Header actions={periods} />
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm"
+        >
+          No se pudo cargar la analítica. Recarga la página en un momento.
+        </p>
+      </>
+    );
+  }
+
+  const s = a.site;
+  const [visits, courseVisits, registrations, enrollments, payments] =
+    a.funnel.map((f) => f.value);
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <Header actions={periods} />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+        <Kpi
+          label="Visitas"
+          value={number(visits)}
+          hint="Cada pestaña abierta cuenta una vez"
+          spark={s.daily.slice(-14)}
+        />
+        <Kpi
+          label="Páginas vistas"
+          value={number(s.views)}
+          hint={
+            visits
+              ? `${(s.views / visits).toFixed(1)} por visita`
+              : "Sin visitas"
+          }
+        />
+        <Kpi
+          label="Vieron un curso"
+          value={number(courseVisits)}
+          hint={`${pct(courseVisits, visits)} de las visitas`}
+        />
+        <Kpi
+          label="Registros"
+          value={number(registrations)}
+          hint={`${pct(registrations, visits)} de las visitas`}
+        />
+        <Kpi
+          label="Inscripciones"
+          value={number(enrollments)}
+          hint={`${pct(enrollments, registrations)} de los registros`}
+        />
+        <Kpi
+          label="Ingresos"
+          value={money(a.revenue, a.currency)}
+          hint={plural(payments, "pago aprobado", "pagos aprobados")}
+        />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <CardHeader title="Visitas" />
-          <div className="p-5 pt-10">
-            {ev && ev.totalEvents > 0 ? (
-              <BarChart label="Páginas vistas" data={bucket(ev.daily, days, (d) => d.pageViews)} format={(n) => `${number(n)} visitas`} />
-            ) : (
-              <p className="text-sm text-muted">Todavía no hay visitas en este periodo. El sitio nuevo ya las cuenta desde hoy; aparecerán aquí a medida que lleguen.</p>
-            )}
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title="Embudo" />
-          <div className="p-5">
-            <RankList
-              empty="Sin datos todavía."
-              format={number}
-              data={[
-                { label: "Visitas", value: views },
-                { label: "Registros", value: funnel.registrations },
-                { label: "Inscripciones", value: funnel.enrollments },
-                { label: "Pagos", value: funnel.payments },
-              ]}
-            />
-          </div>
-        </Card>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Panel
+          title="Páginas vistas por día"
+          action={
+            <span className="flex items-center gap-3 text-xs text-muted">
+              <span className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-sm bg-paper/55"
+                />{" "}
+                Día
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-sm bg-brand"
+                />{" "}
+                Mejor día
+              </span>
+            </span>
+          }
+        >
+          <DailyChart daily={s.daily} />
+        </Panel>
+        <Panel title="Embudo">
+          <Funnel steps={a.funnel} />
+        </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="Páginas más vistas" />
-          <div className="p-5">
-            <RankList empty="Sin visitas todavía." format={(n) => `${number(n)}`} data={(ev?.topPages ?? []).map((p) => ({ label: p.pagePath, value: p.count }))} />
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title="Todos los eventos" />
-          <div className="p-5">
-            <RankList
-              empty="Sin eventos todavía."
-              format={number}
-              data={Object.entries(ev?.eventCounts ?? {})
-                .sort((a, b) => b[1] - a[1])
-                .map(([k, v]) => ({ label: EVENT_LABEL[k] ?? k, value: v }))}
-            />
-          </div>
-        </Card>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Panel title="Rendimiento por curso">
+          <CourseTable a={a} />
+        </Panel>
+        <Panel
+          title="Hallazgos"
+          action={
+            <Lightbulb size={16} aria-hidden="true" className="text-brand" />
+          }
+        >
+          {a.insights.length ? (
+            <ul className="grid gap-4">
+              {a.insights.map((t) => (
+                <li key={t.title} className="flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1.5 size-2 shrink-0 rounded-full ${t.hot ? "bg-brand" : "bg-muted-2"}`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold">{t.title}</p>
+                    <p className="mt-0.5 text-xs text-muted">{t.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">
+              Cuando haya visitas en este periodo, aquí aparecerá lo más
+              importante en palabras.
+            </p>
+          )}
+        </Panel>
       </div>
 
-      <h2 className="mt-10 mb-4 text-lg font-black tracking-[-0.02em]">Rendimiento académico</h2>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="Estudiantes inscritos" value={number(totalEnrolled)} hint="Sin contar cancelados" />
-        <Stat label="Tasa de finalización" value={rate(totalCompleted, totalEnrolled)} hint={`${number(totalCompleted)} cursos terminados`} />
-        <Stat label="Avance promedio" value={`${avgProgress}%`} hint="De todas las inscripciones" />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+        <Panel title="Páginas más vistas">
+          <PageList pages={a.pages} />
+        </Panel>
+        <Panel title="Visitas por hora">
+          <Hours hours={s.hours} />
+          <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
+            {[
+              ["Estudiantes inscritos", number(a.academic.enrolled)],
+              ["Cursos terminados", number(a.academic.completed)],
+              ["Avance promedio", `${a.academic.avgProgress} %`],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="display mt-1 text-xl tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <CardHeader title="Cursos" />
-          <div className="p-4">
-            {courses.length ? (
-              <Table label="Rendimiento por curso" head={<><th>Curso</th><th>Inscritos</th><th>Nuevos</th><th>Terminados</th><th>Avance</th><th>Ingresos</th></>}>
-                {courses.map((c) => (
-                  <tr key={c.id}>
-                    <td className="font-semibold">{c.title}</td>
-                    <td className="tabular-nums">{number(c.enrolled)}</td>
-                    <td className="tabular-nums text-muted">{number(c.recent)}</td>
-                    <td className="tabular-nums">{rate(c.completed, c.enrolled)}</td>
-                    <td className="tabular-nums">{c.enrolled ? Math.round(c.progress / c.enrolled) : 0}%</td>
-                    <td className="font-semibold tabular-nums">{money(c.revenue, currency)}</td>
-                  </tr>
-                ))}
-              </Table>
-            ) : (
-              <p className="p-1 text-sm text-muted">Aún no hay inscripciones.</p>
-            )}
-            <p className="mt-3 text-xs text-muted">«Nuevos» e «Ingresos» son del periodo elegido. Ingresos solo en {currency}.</p>
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title="Cursos terminados por mes" />
-          <div className="p-5 pt-10">
-            <BarChart label="Cursos terminados por mes" data={(m?.monthly ?? []).map((x) => ({ label: x.label, value: x.completed, title: x.key }))} format={(n) => `${n} terminados`} />
-          </div>
-        </Card>
-      </div>
-    </>
+
+      <p className="text-xs text-muted">
+        Solo cuenta el sitio público. Las {number(s.panelViews)} vistas dentro
+        de los paneles de maestros y estudiantes van aparte y no se suman
+        arriba.
+      </p>
+    </div>
   );
 }
 
-export default function AnalyticsPage({ searchParams }: PageProps<"/admin/analitica">) {
+function Header({ actions }: { actions: ReactNode }) {
   return (
-    <>
-      <PageHeader title="Analítica" description="Visitas del sitio, conversión y rendimiento de cada curso." />
-      <Suspense fallback={<PageSkeleton />}>
-        <AnalyticsContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <header className="mb-2 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="display text-[clamp(2rem,4vw,3rem)]">Analítica</h1>
+        <p className="mt-2 text-sm text-muted">
+          Visitas del sitio público, conversión y rendimiento de cada curso.
+        </p>
+      </div>
+      {actions}
+    </header>
+  );
+}
+
+export default function AnalyticsPage({
+  searchParams,
+}: PageProps<"/admin/analitica">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AnalyticsContent searchParams={searchParams} />
+    </Suspense>
   );
 }

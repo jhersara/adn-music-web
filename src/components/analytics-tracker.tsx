@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const SKIP = ["/admin", "/auth", "/cuenta"];
+const SKIP = ["/admin", "/auth", "/cuenta", "/propuesta"];
 /** Última ruta contada: evita contar dos veces la misma vista (React repite efectos en desarrollo). */
 let lastCounted = "";
 
