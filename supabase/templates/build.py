@@ -1,7 +1,7 @@
 """Genera las plantillas de correo de Supabase Auth (ADN Music).
 
 Uso: python supabase/templates/build.py   → escribe los .html de esta carpeta.
-Cada plantilla muestra el código de 6 dígitos ({{ .Token }}) y, debajo, el enlace de siempre
+Cada plantilla muestra el código ({{ .Token }}) y, debajo, el enlace de siempre
 ({{ .ConfirmationURL }}) para que el sitio anterior, que usa enlaces, siga funcionando.
 """
 from pathlib import Path
@@ -78,7 +78,7 @@ TEMPLATES = {
     # Supabase → Authentication → Emails → «Confirm signup»
     "confirmar-cuenta.html": dict(
         subject="Tu código para activar tu cuenta en ADN Music",
-        preheader="Escribe este código de 6 dígitos para activar tu cuenta.",
+        preheader="Escribe este código para activar tu cuenta.",
         eyebrow="Bienvenido a ADN Music",
         title="Activa tu cuenta",
         intro="¡Qué bueno tenerte aquí! Escribe este código en la página de registro para activar tu cuenta y empezar a aprender.",
@@ -103,7 +103,7 @@ TEMPLATES = {
     # «Magic link» (entrar sin contraseña)
     "entrar-con-codigo.html": dict(
         subject="Tu código para entrar a ADN Music",
-        preheader="Escribe este código de 6 dígitos para entrar a tu cuenta.",
+        preheader="Escribe este código para entrar a tu cuenta.",
         eyebrow="Acceso a tu cuenta",
         title="Tu código para entrar",
         intro="Escribe este código en la página de inicio de sesión para entrar a tu cuenta.",
