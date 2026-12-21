@@ -26,6 +26,9 @@ type Props = {
   error: string | null;
   initial: Choices;
   onJoin: (c: Choices) => void;
+  /** Rótulo sobre el título y texto del botón (por defecto, los del aula). */
+  eyebrow?: string;
+  cta?: string;
 };
 
 /**
@@ -40,6 +43,8 @@ export function Lobby({
   error,
   initial,
   onJoin,
+  eyebrow = "Aula virtual",
+  cta = "Entrar al aula",
 }: Props) {
   const [c, setC] = useState<Choices>(initial);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -193,7 +198,7 @@ export function Lobby({
       <div className="grid content-center gap-6">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-brand uppercase">
-            Aula virtual
+            {eyebrow}
           </p>
           <h1 className="mt-2 text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.05] font-black tracking-[-0.03em]">
             {title}
@@ -252,7 +257,7 @@ export function Lobby({
           onClick={() => onJoin(c)}
           className="btn btn-primary h-13 w-full text-[15px] disabled:opacity-60"
         >
-          {joining ? "Entrando…" : "Entrar al aula"}
+          {joining ? "Entrando…" : cta}
         </button>
       </div>
     </main>

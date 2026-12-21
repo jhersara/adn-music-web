@@ -26,7 +26,7 @@ export function setSmoothScrollPaused(paused: boolean) {
 export function SmoothScroll() {
   // El panel de administración y el aula virtual usan scroll nativo (tablas, formularios, chat).
   const path = usePathname();
-  const isAdmin = path.startsWith("/admin") || path.startsWith("/aula");
+  const isAdmin = path.startsWith("/admin") || path.startsWith("/aula") || path.startsWith("/reunion") || path.startsWith("/r/");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");

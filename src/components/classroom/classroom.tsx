@@ -4,15 +4,18 @@ import "@livekit/components-styles";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LiveKitRoom } from "@livekit/components-react";
-import {
-  DisconnectReason,
-  VideoPresets,
-  type RoomOptions,
-} from "livekit-client";
+import { DisconnectReason } from "livekit-client";
 import { toast } from "sonner";
-import { joinClassroom, leaveClassroom } from "@/lib/classroom-actions";
-import { captureFor, publishFor } from "./audio";
+import {
+  endClassroom,
+  joinClassroom,
+  leaveClassroom,
+  muteInClassroom,
+  removeFromClassroom,
+} from "@/lib/classroom-actions";
+import type { RoomKit } from "./kit";
 import { Lobby, type Choices } from "./lobby";
+import { roomOptionsFor } from "./options";
 import { RoomView } from "./room-view";
 
 export type ClassroomProps = {
@@ -32,10 +35,10 @@ type Phase =
   | { at: "room"; token: string; url: string; choices: Choices }
   | { at: "left"; reason: "self" | "removed" | "ended" | "lost" };
 
-const STORE = "adn-aula-dispositivos";
+export const STORE = "adn-aula-dispositivos";
 
 /** Recuerda la última elección de cámara, micrófono y modo instrumento en este navegador. */
-function saved(): Choices {
+export function saved(): Choices {
   const base: Choices = { cam: true, mic: true, instrument: false };
   if (typeof window === "undefined") return base;
   try {
@@ -152,24 +155,25 @@ function LiveRoom({
   onDisconnected: (r?: DisconnectReason) => void;
 }) {
   // Las opciones se fijan al entrar: si cambiaran, LiveKit reconectaría la sala.
-  const options = useMemo<RoomOptions>(
+  const options = useMemo(() => roomOptionsFor(choices), [choices]);
+  const { sessionId } = props;
+  const kit = useMemo<RoomKit>(
     () => ({
-      adaptiveStream: true,
-      dynacast: true,
-      audioCaptureDefaults: {
-        deviceId: choices.audioId,
-        ...captureFor(choices.instrument),
+      words: {
+        place: "aula",
+        host: "Maestro",
+        member: "Estudiante",
+        end: "Terminar la clase para todos",
+        endConfirm:
+          "¿Terminar la clase para todos? Se cerrará el aula y la clase quedará marcada como dada.",
+        chatEmpty:
+          "Los mensajes de la clase aparecen aquí. Solo los ven quienes están en el aula.",
       },
-      videoCaptureDefaults: {
-        deviceId: choices.videoId,
-        resolution: VideoPresets.h720.resolution,
-      },
-      publishDefaults: {
-        ...publishFor(choices.instrument),
-        videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
-      },
+      mute: (identity) => muteInClassroom(sessionId, identity),
+      remove: (identity) => removeFromClassroom(sessionId, identity),
+      end: () => endClassroom(sessionId),
     }),
-    [choices],
+    [sessionId],
   );
 
   return (
@@ -190,7 +194,17 @@ function LiveRoom({
       data-lk-theme="default"
       className="adn-classroom h-dvh"
     >
-      <RoomView {...props} instrumentAtJoin={choices.instrument} />
+      <RoomView
+        title={props.title}
+        subtitle={props.subtitle}
+        startsAt={props.startsAt}
+        endsAt={props.endsAt}
+        me={props.me}
+        teacherId={props.teacherId}
+        isTeacher={props.isTeacher}
+        instrumentAtJoin={choices.instrument}
+        kit={kit}
+      />
     </LiveKitRoom>
   );
 }

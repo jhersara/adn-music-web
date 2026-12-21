@@ -29,21 +29,36 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  endClassroom,
-  muteInClassroom,
-  removeFromClassroom,
-} from "@/lib/classroom-actions";
 import { captureFor, publishFor } from "./audio";
-import type { ClassroomProps } from "./classroom";
+import { metaOf, type RoomKit } from "./kit";
 
-type Props = Omit<ClassroomProps, "backHref"> & { instrumentAtJoin: boolean };
+export type RoomViewProps = {
+  title: string;
+  subtitle: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  me: { id: string; name: string };
+  teacherId: string | null;
+  isTeacher: boolean;
+  instrumentAtJoin: boolean;
+  kit: RoomKit;
+};
+type Props = RoomViewProps;
 type Panel = "chat" | "people" | null;
 
 const HAND_TOPIC = "mano";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const nowMs = () => Date.now();
+
+/** ¿Es quien dirige? (el maestro de la clase o el anfitrión de la reunión). */
+const leads = (
+  p: { identity: string; metadata?: string },
+  teacherId: string | null,
+) => {
+  const role = metaOf(p).role;
+  return p.identity === teacherId || role === "teacher" || role === "host";
+};
 
 export function RoomView(props: Props) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -71,6 +86,25 @@ export function RoomView(props: Props) {
       room.off(RoomEvent.ParticipantDisconnected, gone);
     };
   }, [room]);
+
+  // El anfitrión se entera cuando alguien pide entrar.
+  const people = useParticipants();
+  const waiting = props.isTeacher
+    ? people.filter((p) => !p.isLocal && metaOf(p).waiting).length
+    : 0;
+  useEffect(() => {
+    if (!props.isTeacher) return;
+    const knock = (p: { name?: string; metadata?: string }) => {
+      if (metaOf(p).waiting)
+        toast(`${p.name || "Alguien"} quiere entrar`, {
+          action: { label: "Ver", onClick: () => setPanel("people") },
+        });
+    };
+    room.on(RoomEvent.ParticipantConnected, knock);
+    return () => {
+      room.off(RoomEvent.ParticipantConnected, knock);
+    };
+  }, [room, props.isTeacher]);
 
   const myHand = Boolean(hands[localParticipant.identity]);
   const toggleHand = () => {
@@ -105,7 +139,7 @@ export function RoomView(props: Props) {
         {panel && (
           <aside
             className="fixed inset-x-0 bottom-0 z-30 flex max-h-[75dvh] flex-col rounded-t-3xl border border-line bg-surface md:static md:z-auto md:max-h-none md:w-[22rem] md:rounded-3xl"
-            aria-label={panel === "chat" ? "Chat de la clase" : "Participantes"}
+            aria-label={panel === "chat" ? "Chat" : "Participantes"}
           >
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <h2 className="font-black">
@@ -121,7 +155,7 @@ export function RoomView(props: Props) {
               </button>
             </div>
             {panel === "chat" ? (
-              <ChatPanel />
+              <ChatPanel empty={props.kit.words.chatEmpty} />
             ) : (
               <PeoplePanel {...props} hands={hands} />
             )}
@@ -138,10 +172,12 @@ export function RoomView(props: Props) {
         hand={myHand}
         onHand={toggleHand}
         raised={Object.values(hands).filter(Boolean).length}
+        waiting={waiting}
+        place={props.kit.words.place}
       />
       <RoomAudioRenderer />
       <StartAudio
-        label="Toca para activar el sonido de la clase"
+        label="Toca para activar el sonido"
         className="btn btn-primary fixed bottom-24 left-1/2 z-40 -translate-x-1/2"
       />
     </div>
@@ -156,15 +192,17 @@ function TopBar({ title, subtitle, startsAt, endsAt }: Props) {
     const t = setInterval(() => setNow(nowMs()), 15_000);
     return () => clearInterval(t);
   }, []);
-  const start = new Date(startsAt).getTime();
-  const end = new Date(endsAt).getTime();
+  const start = startsAt ? new Date(startsAt).getTime() : 0;
+  const end = endsAt ? new Date(endsAt).getTime() : Infinity;
   const mins = (ms: number) => Math.max(1, Math.round(ms / 60_000));
   const status =
     now < start
       ? `Empieza en ${mins(start - now)} min`
-      : now < end
-        ? `Quedan ${mins(end - now)} min`
-        : "Tiempo cumplido";
+      : end === Infinity
+        ? ""
+        : now < end
+          ? `Quedan ${mins(end - now)} min`
+          : "Tiempo cumplido";
   return (
     <header className="flex items-center gap-3 px-4 py-3 md:px-5">
       <span className="flex items-center gap-2 rounded-full bg-danger/15 px-3 py-1 text-xs font-bold tracking-wide text-danger uppercase">
@@ -201,18 +239,20 @@ function Stage({
     ],
     { updateOnlyOn: [RoomEvent.ActiveSpeakersChanged], onlySubscribed: false },
   );
-  // El maestro primero; después, quien levantó la mano.
+  // Quien espera aprobación no aparece. El maestro primero; después, quien levantó la mano.
   const sorted = useMemo(
     () =>
-      [...tracks].sort((a, b) => {
-        const rank = (t: (typeof tracks)[number]) =>
-          t.participant.identity === teacherId
-            ? 0
-            : hands[t.participant.identity]
-              ? 1
-              : 2;
-        return rank(a) - rank(b);
-      }),
+      tracks
+        .filter((t) => !metaOf(t.participant).waiting)
+        .sort((a, b) => {
+          const rank = (t: (typeof tracks)[number]) =>
+            leads(t.participant, teacherId)
+              ? 0
+              : hands[t.participant.identity]
+                ? 1
+                : 2;
+          return rank(a) - rank(b);
+        }),
     [tracks, teacherId, hands],
   );
   const screen = sorted.find((t) => t.source === Track.Source.ScreenShare);
@@ -251,6 +291,8 @@ function Controls({
   hand,
   onHand,
   raised,
+  waiting,
+  place,
 }: {
   isTeacher: boolean;
   instrumentAtJoin: boolean;
@@ -260,6 +302,8 @@ function Controls({
   hand: boolean;
   onHand: () => void;
   raised: number;
+  waiting: number;
+  place: string;
 }) {
   const room = useRoomContext();
   const [instrument, setInstrument] = useState(instrumentAtJoin);
@@ -309,7 +353,7 @@ function Controls({
 
   return (
     <nav
-      aria-label="Controles del aula"
+      aria-label={`Controles de la ${place}`}
       className="flex flex-wrap items-center justify-center gap-1.5 border-t border-line px-3 py-3 md:gap-3"
     >
       <TrackToggle
@@ -379,8 +423,11 @@ function Controls({
       >
         <Users size={20} aria-hidden="true" />
         <span className="sr-only xl:not-sr-only">Participantes</span>
-        {isTeacher && raised > 0 && (
-          <Badge n={raised} label="manos levantadas" />
+        {isTeacher && waiting > 0 ? (
+          <Badge n={waiting} label="personas esperando para entrar" />
+        ) : (
+          isTeacher &&
+          raised > 0 && <Badge n={raised} label="manos levantadas" />
         )}
       </button>
       <button
@@ -406,7 +453,7 @@ function Badge({ n, label }: { n: number; label: string }) {
 
 /* ── Chat ──────────────────────────────────────────────────────────────────────────────── */
 
-function ChatPanel() {
+function ChatPanel({ empty }: { empty: string }) {
   const { chatMessages, send, isSending } = useChat();
   const [text, setText] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -430,10 +477,7 @@ function ChatPanel() {
         aria-live="polite"
       >
         {chatMessages.length === 0 && (
-          <li className="text-sm text-muted">
-            Los mensajes de la clase aparecen aquí. Solo los ven quienes están
-            en el aula.
-          </li>
+          <li className="text-sm text-muted">{empty}</li>
         )}
         {chatMessages.map((m) => (
           <li key={m.id} className="grid gap-0.5">
@@ -479,12 +523,16 @@ function ChatPanel() {
 /* ── Participantes (y moderación del maestro) ──────────────────────────────────────────── */
 
 function PeoplePanel({
-  sessionId,
   teacherId,
   isTeacher,
+  kit,
   hands,
 }: Props & { hands: Record<string, boolean> }) {
-  const people = useParticipants();
+  const everyone = useParticipants();
+  const people = everyone.filter((p) => !metaOf(p).waiting);
+  const waiting = isTeacher
+    ? everyone.filter((p) => !p.isLocal && metaOf(p).waiting)
+    : [];
   const [pending, setPending] = useState<string | null>(null);
 
   const run = async (
@@ -503,7 +551,7 @@ function PeoplePanel({
 
   const sorted = [...people].sort((a, b) => {
     const rank = (p: (typeof people)[number]) =>
-      p.identity === teacherId ? 0 : hands[p.identity] ? 1 : 2;
+      leads(p, teacherId) ? 0 : hands[p.identity] ? 1 : 2;
     return rank(a) - rank(b) || (a.name ?? "").localeCompare(b.name ?? "");
   });
 
@@ -514,16 +562,68 @@ function PeoplePanel({
           <button
             type="button"
             disabled={pending !== null}
-            onClick={() => run("all", () => muteInClassroom(sessionId))}
+            onClick={() => run("all", () => kit.mute())}
             className="btn btn-ghost btn-sm w-full"
           >
             <MicOff size={16} aria-hidden="true" /> Silenciar a todos
           </button>
         </div>
       )}
+      {waiting.length > 0 && (
+        <section
+          aria-label="Esperando para entrar"
+          className="border-b border-line p-3"
+        >
+          <h3 className="mb-1 px-1 text-xs font-bold tracking-wider text-brand uppercase">
+            Esperando para entrar ({waiting.length})
+          </h3>
+          <ul className="grid gap-1">
+            {waiting.map((p) => (
+              <li
+                key={p.identity}
+                className="flex items-center gap-2 px-1 py-1.5"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">
+                    {p.name || "Participante"}
+                  </span>
+                  <span className="text-xs text-muted">
+                    {metaOf(p).role === "guest"
+                      ? "Invitado sin cuenta"
+                      : kit.words.member}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={pending !== null || !kit.admit}
+                  onClick={() =>
+                    kit.admit &&
+                    run(`in-${p.identity}`, () => kit.admit!(p.identity))
+                  }
+                  className="h-9 rounded-full bg-success px-3 text-xs font-bold text-ink"
+                >
+                  Admitir
+                </button>
+                <button
+                  type="button"
+                  disabled={pending !== null || !kit.reject}
+                  onClick={() =>
+                    kit.reject &&
+                    run(`out-${p.identity}`, () => kit.reject!(p.identity))
+                  }
+                  aria-label={`No dejar entrar a ${p.name || "esta persona"}`}
+                  className="grid size-9 place-items-center rounded-full border border-line-strong text-muted hover:text-paper"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className="grid flex-1 content-start gap-1 overflow-y-auto p-2">
         {sorted.map((p) => {
-          const teacher = p.identity === teacherId;
+          const teacher = leads(p, teacherId);
           return (
             <li
               key={p.identity}
@@ -540,7 +640,11 @@ function PeoplePanel({
                   )}
                 </span>
                 <span className="flex items-center gap-2 text-xs text-muted">
-                  {teacher ? "Maestro" : "Estudiante"}
+                  {teacher
+                    ? kit.words.host
+                    : metaOf(p).role === "guest"
+                      ? "Invitado sin cuenta"
+                      : kit.words.member}
                   {hands[p.identity] && (
                     <span className="flex items-center gap-1 font-bold text-brand">
                       <Hand size={12} aria-hidden="true" /> Mano levantada
@@ -568,9 +672,7 @@ function PeoplePanel({
                       type="button"
                       disabled={pending !== null}
                       onClick={() =>
-                        run(`mute-${p.identity}`, () =>
-                          muteInClassroom(sessionId, p.identity),
-                        )
+                        run(`mute-${p.identity}`, () => kit.mute(p.identity))
                       }
                       className="rounded-full px-2.5 py-1 text-xs font-bold hover:bg-surface-3"
                     >
@@ -583,11 +685,11 @@ function PeoplePanel({
                     onClick={() => {
                       if (
                         confirm(
-                          `¿Sacar a ${p.name || "este participante"} del aula?`,
+                          `¿Sacar a ${p.name || "este participante"} de la ${kit.words.place}?`,
                         )
                       )
                         void run(`rm-${p.identity}`, () =>
-                          removeFromClassroom(sessionId, p.identity),
+                          kit.remove(p.identity),
                         );
                     }}
                     className="rounded-full px-2.5 py-1 text-xs font-bold text-danger hover:bg-danger/15"
@@ -606,16 +708,12 @@ function PeoplePanel({
             type="button"
             disabled={pending !== null}
             onClick={() => {
-              if (
-                confirm(
-                  "¿Terminar la clase para todos? Se cerrará el aula y la clase quedará marcada como dada.",
-                )
-              )
-                void run("end", () => endClassroom(sessionId));
+              if (confirm(kit.words.endConfirm))
+                void run("end", () => kit.end());
             }}
             className="btn btn-sm w-full border border-danger/50 text-danger hover:bg-danger/15"
           >
-            Terminar la clase para todos
+            {kit.words.end}
           </button>
         </div>
       )}

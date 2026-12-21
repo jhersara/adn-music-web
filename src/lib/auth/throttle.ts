@@ -15,7 +15,7 @@ import type { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-export type ThrottleAction = "signin" | "verify" | "signup" | "email";
+export type ThrottleAction = "signin" | "verify" | "signup" | "email" | "guest";
 
 type Rule = { window: number; ip: number; ipEmail: number; email: number };
 
@@ -27,6 +27,8 @@ const RULES: Record<ThrottleAction, Rule> = {
   // Registro y correos enviados: cuentan todos, para no agotar el cupo de correos del proyecto.
   signup: { window: 60 * 60, ip: 5, ipEmail: 3, email: 3 },
   email: { window: 15 * 60, ip: 6, ipEmail: 3, email: 3 },
+  // Entradas con enlace de invitado (en vez de correo se usa la huella del enlace).
+  guest: { window: 15 * 60, ip: 30, ipEmail: 20, email: 300 },
 };
 
 export const THROTTLE_MESSAGE =
