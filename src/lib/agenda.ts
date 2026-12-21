@@ -32,7 +32,14 @@ export type AgendaEvent = {
   location?: string | null;
   note?: string | null;
   href: string;
+  /** Vista del estudiante. */
+  teacher?: string | null;
+  attendance?: AgendaAttendance | null;
+  /** Entregas del estudiante: si ya la envió y su nota. */
+  sent?: boolean;
+  grade?: string | null;
 };
+export type AgendaAttendance = "present" | "late" | "absent" | "excused";
 export type Now = { day: string; min: number };
 
 const TONES: Tone[] = ["brand", "paper", "green"];
