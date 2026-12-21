@@ -18,6 +18,10 @@ export const PRIVATE_PATHS = [
   "/registro",
   "/recuperar",
   "/restablecer",
+  // Salas de clase y de reunión, y los enlaces de invitados: son privados y además llevan noindex.
+  "/aula",
+  "/reunion",
+  "/r/",
 ];
 
 /**

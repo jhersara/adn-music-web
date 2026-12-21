@@ -40,7 +40,7 @@ export function TeacherCard({ teacher }: { teacher: PublicTeacher }) {
         <TeacherAvatar teacher={teacher} size="size-16" sizes="64px" />
         <div className="min-w-0">
           <h3 className="display flex items-center gap-2 text-[1.5rem] transition-colors group-hover:text-brand">
-            <Link href={`/maestros/${teacher.id}`} className="truncate after:absolute after:inset-0 focus-visible:outline-none">
+            <Link href={`/maestros/${teacher.slug}`} className="truncate after:absolute after:inset-0 focus-visible:outline-none">
               {teacher.name}
             </Link>
             {teacher.official_badge && (

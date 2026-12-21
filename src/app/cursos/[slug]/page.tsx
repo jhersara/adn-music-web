@@ -344,7 +344,7 @@ function TeacherBlock({ teacher: t }: { teacher: PublicTeacher }) {
   return (
     <section className="min-w-0">
       <Eyebrow>Tu maestro</Eyebrow>
-      <Link href={`/maestros/${t.id}`} className="group mt-5 flex items-center gap-5 rounded-3xl border border-line bg-surface p-6 transition-colors hover:border-line-strong">
+      <Link href={`/maestros/${t.slug}`} className="group mt-5 flex items-center gap-5 rounded-3xl border border-line bg-surface p-6 transition-colors hover:border-line-strong">
         <TeacherAvatar teacher={t} size="size-20" sizes="80px" />
         <div className="min-w-0 flex-1">
           <p className="display flex items-center gap-2 text-[1.6rem] transition-colors group-hover:text-brand">

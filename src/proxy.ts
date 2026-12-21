@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { teacherSlugs, UUID } from "@/lib/teacher-slug";
 
 const PROTECTED = ["/panel", "/docente", "/cuenta", "/admin", "/aula", "/reunion"];
 const AUTH_PAGES = ["/login", "/registro"];
@@ -36,6 +37,19 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
+  }
+
+  // Perfiles de maestro con la dirección vieja (/maestros/<id>): redirección permanente a /maestros/<nombre>,
+  // para que Google pase el valor de la dirección vieja a la nueva.
+  const legacy = /^\/maestros\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (legacy && UUID.test(legacy)) {
+    const { data: teachers } = await supabase.from("profiles").select("id,name").eq("role", "teacher").eq("is_active", true);
+    const slug = teachers && teacherSlugs(teachers).get(legacy.toLowerCase());
+    if (slug) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/maestros/${slug}`;
+      return NextResponse.redirect(url, 308);
+    }
   }
 
   if (signedIn && AUTH_PAGES.includes(pathname)) {

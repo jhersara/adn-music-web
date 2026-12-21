@@ -25,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/cursos", 0.9, "daily"),
     ...courses.filter((c) => c.slug && !c.is_demo).map((c) => page(`/cursos/${c.slug}`, 0.8, "weekly")),
     page("/maestros", 0.7, "weekly"),
-    ...teachers.map((t) => page(`/maestros/${t.id}`, 0.6, "monthly")),
+    ...teachers.map((t) => page(`/maestros/${t.slug}`, 0.6, "monthly")),
     page("/programas/esposas-de-pastores", 0.7, "monthly"),
     page("/privacidad", 0.2, "yearly"),
     page("/terminos", 0.2, "yearly"),

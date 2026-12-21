@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowUpRight, BadgeCheck, MessageCircle, Quote, Star } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
@@ -9,23 +9,22 @@ import { SiteFooter } from "@/components/site-footer";
 import { ArrowDot, Eyebrow, tiltCard } from "@/components/home/sections";
 import { Rating } from "@/components/teachers/teacher-card";
 import { alternates, openGraph } from "@/lib/seo";
-import { getPublicTeacher, initials, type PublicReview, type PublicTeacher } from "@/lib/teachers-public";
+import { findPublicTeacher, initials, type PublicReview, type PublicTeacher } from "@/lib/teachers-public";
 import { getTeacherProfile, type TeacherCourse, type TeacherView } from "@/lib/teacher-profile";
 import { BUSINESS } from "@/lib/business";
 import { SITE_URL } from "@/lib/env";
 
-export async function generateMetadata({ params }: PageProps<"/maestros/[id]">): Promise<Metadata> {
-  const { id } = await params;
-  const data = await getPublicTeacher(id);
-  if (!data) return { title: "Maestro no encontrado" };
-  const { teacher } = data;
+export async function generateMetadata({ params }: PageProps<"/maestros/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const teacher = await findPublicTeacher(slug);
+  if (!teacher) return { title: "Maestro no encontrado" };
   const title = `${teacher.name} · Maestro`;
   const description = teacher.bio?.slice(0, 160) || `Conoce a ${teacher.name} y aprende música con ADN Music.`;
   return {
     title,
     description,
-    alternates: alternates(`/maestros/${teacher.id}`),
-    openGraph: openGraph({ title, description, type: "profile", url: `/maestros/${teacher.id}` }),
+    alternates: alternates(`/maestros/${teacher.slug}`),
+    openGraph: openGraph({ title, description, type: "profile", url: `/maestros/${teacher.slug}` }),
   };
 }
 
@@ -38,7 +37,7 @@ function PersonJsonLd({ teacher }: { teacher: PublicTeacher }) {
     name: teacher.name,
     jobTitle: teacher.specialty || "Maestro de música",
     description: teacher.bio || undefined,
-    url: `${SITE_URL}/maestros/${teacher.id}`,
+    url: `${SITE_URL}/maestros/${teacher.slug}`,
     worksFor: { "@type": "Organization", name: BUSINESS.brand, url: SITE_URL },
     aggregateRating: count
       ? { "@type": "AggregateRating", ratingValue: Number(teacher.rating_average ?? 0).toFixed(1), reviewCount: count }
@@ -123,9 +122,14 @@ function ReviewCard({ review }: { review: PublicReview }) {
 
 /* ───────────────────────── Perfil ───────────────────────── */
 
-async function TeacherDetail({ params }: { params: PageProps<"/maestros/[id]">["params"] }) {
-  const { id } = await params;
-  const v = await getTeacherProfile(id);
+async function TeacherDetail({ params }: { params: PageProps<"/maestros/[slug]">["params"] }) {
+  const { slug } = await params;
+  const found = await findPublicTeacher(slug);
+  if (!found) notFound();
+  // Enlaces viejos (/maestros/<id>) o con otra forma del nombre: a la dirección oficial.
+  // El proxy ya lo hace con un 308; esto es por si alguno llega hasta aquí.
+  if (slug !== found.slug) permanentRedirect(`/maestros/${found.slug}`);
+  const v = await getTeacherProfile(found.id);
   if (!v) notFound();
   const t = v.teacher;
   const bio = t.bio?.trim() || "Un maestro preparado para acompañarte en tu recorrido musical.";
@@ -298,7 +302,7 @@ async function TeacherDetail({ params }: { params: PageProps<"/maestros/[id]">["
   );
 }
 
-export default function TeacherPage({ params }: PageProps<"/maestros/[id]">) {
+export default function TeacherPage({ params }: PageProps<"/maestros/[slug]">) {
   return (
     <>
       <SiteHeader />

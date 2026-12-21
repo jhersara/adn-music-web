@@ -2,10 +2,13 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { COURSE_FIELDS, type Course } from "@/lib/courses";
+import { teacherSlugs, UUID } from "@/lib/teacher-slug";
 
 /** Lo que cualquiera puede ver de un maestro. La base solo expone estas columnas de maestros activos. */
 export type PublicTeacher = {
   id: string;
+  /** Parte final de su dirección pública: /maestros/<slug>. */
+  slug: string;
   name: string;
   specialty: string | null;
   bio: string | null;
@@ -26,7 +29,6 @@ export type PublicReview = {
 };
 
 const TEACHER_FIELDS = "id,name,specialty,bio,avatar_url,official_badge,official_badge_label,rating_average,rating_count";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Maestros activos, para la portada y /maestros. Se invalida con la etiqueta "teachers". */
 export async function getPublicTeachers(): Promise<PublicTeacher[]> {
@@ -42,7 +44,21 @@ export async function getPublicTeachers(): Promise<PublicTeacher[]> {
     .order("rating_count", { ascending: false, nullsFirst: false })
     .order("name");
   if (error) throw new Error(`No se pudieron cargar los maestros: ${error.message}`);
-  return (data ?? []) as PublicTeacher[];
+  const rows = (data ?? []) as Omit<PublicTeacher, "slug">[];
+  const slugs = teacherSlugs(rows);
+  return rows.map((t) => ({ ...t, slug: slugs.get(t.id) ?? t.id }));
+}
+
+/** Busca un maestro activo por su dirección (o por su id, en enlaces viejos). null si no existe. */
+export async function findPublicTeacher(slugOrId: string): Promise<PublicTeacher | null> {
+  let key: string;
+  try {
+    key = decodeURIComponent(slugOrId).toLowerCase();
+  } catch {
+    return null;
+  }
+  const teachers = await getPublicTeachers();
+  return teachers.find((t) => (UUID.test(key) ? t.id === key : t.slug === key)) ?? null;
 }
 
 /** Perfil, cursos activos y reseñas aprobadas de un maestro. null si no existe o no está activo. */
@@ -66,8 +82,9 @@ export async function getPublicTeacher(id: string) {
   ]);
   if (teacher.error) throw new Error(`No se pudo cargar el maestro: ${teacher.error.message}`);
   if (!teacher.data) return null;
+  const slug = (await getPublicTeachers()).find((t) => t.id === id)?.slug ?? id;
   return {
-    teacher: teacher.data as PublicTeacher,
+    teacher: { ...teacher.data, slug } as PublicTeacher,
     courses: (courses.data ?? []) as Course[],
     reviews: (reviews.data ?? []) as PublicReview[],
   };

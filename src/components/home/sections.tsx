@@ -282,7 +282,7 @@ export function TeacherSpotlight({ teacher, eyebrow }: { teacher: PublicTeacher;
           )}
         </div>
         <div className="flex flex-wrap items-center gap-6">
-          <Link href={`/maestros/${teacher.id}`} className="inline-flex h-13 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-extrabold text-paper transition-colors hover:bg-ink-soft">
+          <Link href={`/maestros/${teacher.slug}`} className="inline-flex h-13 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-extrabold text-paper transition-colors hover:bg-ink-soft">
             Ver su perfil <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
           <Link href="/maestros" className="text-sm font-extrabold underline underline-offset-4">

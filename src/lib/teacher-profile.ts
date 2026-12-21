@@ -89,7 +89,7 @@ export async function getTeacherList(): Promise<TeacherListItem[]> {
     teachers.map(async (t) => {
       const v = await getTeacherProfile(t.id);
       if (!v) return null;
-      return { teacher: t, href: `/maestros/${t.id}`, avatar: v.avatar, courses: v.courses.length, instruments: v.teaches.length, cover: v.hero };
+      return { teacher: t, href: `/maestros/${t.slug}`, avatar: v.avatar, courses: v.courses.length, instruments: v.teaches.length, cover: v.hero };
     }),
   );
   return items.filter((i): i is TeacherListItem => i !== null);
