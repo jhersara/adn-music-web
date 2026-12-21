@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/classroom-link";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -20,6 +21,11 @@ const COLUMNS =
   "id,title,description,starts_at,ends_at,meeting_url,location,course:courses!fk_class_sessions_course_id(title),teacher:profiles!fk_class_sessions_teacher_id(name)";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITE = "https://adnmusic.com.co";
+/** Enlace para entrar: el externo del maestro o el aula virtual del sitio. */
+const joinUrl = (s: { id: string; meeting_url: string | null }) => {
+  const href = joinHref(s.id, s.meeting_url);
+  return href.startsWith("/") ? `${SITE}${href}` : href;
+};
 
 const stamp = (iso: string) =>
   new Date(iso)
@@ -77,7 +83,7 @@ export async function GET(request: Request) {
     const about = [
       s.course?.title,
       s.teacher?.name && `Con ${s.teacher.name}`,
-      s.meeting_url && `Entrar: ${s.meeting_url}`,
+      `Entrar: ${joinUrl(s)}`,
       s.description,
       `Tu calendario: ${SITE}/panel/calendario`,
     ]
@@ -91,10 +97,8 @@ export async function GET(request: Request) {
       `DTEND:${stamp(s.ends_at)}`,
       `SUMMARY:${text(`${s.title} · ADN Music`)}`,
       `DESCRIPTION:${text(about)}`,
-      ...(s.meeting_url ? [`URL:${text(s.meeting_url)}`] : []),
-      ...(s.location || s.meeting_url
-        ? [`LOCATION:${text(s.location ?? s.meeting_url ?? "")}`]
-        : []),
+      `URL:${text(joinUrl(s))}`,
+      `LOCATION:${text(s.location ?? (s.meeting_url ? s.meeting_url : "Aula virtual de ADN Music"))}`,
       "BEGIN:VALARM",
       "TRIGGER:-PT15M",
       "ACTION:DISPLAY",

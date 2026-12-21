@@ -1,5 +1,6 @@
 "use client";
 
+import { isExternal } from "@/lib/classroom-link";
 import Link from "next/link";
 import {
   useActionState,
@@ -197,7 +198,11 @@ export function EventDetail({
           )}
           <span className="min-w-0 break-words">
             {e.link ? (
-              "Videollamada"
+              isExternal(e.link) ? (
+                "Videollamada externa"
+              ) : (
+                "Aula virtual de ADN Music"
+              )
             ) : e.location ? (
               e.location
             ) : (
@@ -229,11 +234,13 @@ export function EventDetail({
         {(live || upcoming) && e.link && (
           <a
             href={e.link}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...(isExternal(e.link)
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
             className="btn btn-primary btn-sm"
           >
-            <Video size={16} aria-hidden="true" /> Entrar a la clase
+            <Video size={16} aria-hidden="true" />{" "}
+            {isExternal(e.link) ? "Entrar a la clase" : "Entrar al aula"}
           </a>
         )}
         {(overdue || live) && (
@@ -440,7 +447,7 @@ export function CreateForm({
       </div>
       <div className="grid gap-1">
         <label htmlFor={`${id}-link`} className={lbl}>
-          Enlace de la videollamada (Meet, Zoom…)
+          Enlace externo (opcional)
         </label>
         <input
           id={`${id}-link`}
@@ -449,8 +456,13 @@ export function CreateForm({
           inputMode="url"
           placeholder="https://"
           maxLength={500}
+          aria-describedby={`${id}-link-hint`}
           className={input}
         />
+        <p id={`${id}-link-hint`} className="text-xs text-muted-2">
+          Déjalo vacío y la clase será en el aula virtual de ADN Music. Pon un
+          enlace solo si vas a usar Meet o Zoom.
+        </p>
       </div>
       <details className="group rounded-xl border border-line px-3 py-2.5">
         <summary className="cursor-pointer text-sm font-bold text-muted group-open:text-paper">

@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/classroom-link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Agenda } from "@/components/calendar/agenda";
@@ -58,7 +59,7 @@ const toEvent = (s: Session): AgendaEvent => ({
   title: s.title,
   status: STATUS[s.status as keyof typeof STATUS] ?? "programada",
   student: s.student?.name ?? null,
-  link: s.meeting_url,
+  link: joinHref(s.id, s.meeting_url),
   location: s.location,
   note: s.description,
   href: `/docente/clases/${s.id}`,

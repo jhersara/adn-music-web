@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/classroom-link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
@@ -185,7 +186,7 @@ async function Calendar({
     kind: s.student_id ? "individual" : "grupal",
     title: s.title,
     status: STATUS[s.status as keyof typeof STATUS] ?? "programada",
-    link: s.status === "scheduled" ? s.meeting_url : null,
+    link: s.status === "scheduled" ? joinHref(s.id, s.meeting_url) : null,
     location: s.location,
     note: s.description,
     href: BASE_HREF,

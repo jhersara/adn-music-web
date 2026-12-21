@@ -24,8 +24,9 @@ export function setSmoothScrollPaused(paused: boolean) {
  * ni en pantallas táctiles (ahí manda el scroll nativo).
  */
 export function SmoothScroll() {
-  // El panel de administración usa scroll nativo: tablas largas y formularios.
-  const isAdmin = usePathname().startsWith("/admin");
+  // El panel de administración y el aula virtual usan scroll nativo (tablas, formularios, chat).
+  const path = usePathname();
+  const isAdmin = path.startsWith("/admin") || path.startsWith("/aula");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");

@@ -1,5 +1,6 @@
 "use client";
 
+import { isExternal } from "@/lib/classroom-link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -170,11 +171,13 @@ function JoinButton({ e, now }: { e: AgendaEvent; now: Now }) {
   return canJoin(e, now) ? (
     <a
       href={e.link}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...(isExternal(e.link)
+        ? { target: "_blank", rel: "noopener noreferrer" }
+        : {})}
       className="btn btn-primary btn-sm"
     >
-      <Video size={16} aria-hidden="true" /> Entrar a la clase
+      <Video size={16} aria-hidden="true" />{" "}
+      {isExternal(e.link) ? "Entrar a la clase" : "Entrar al aula"}
     </a>
   ) : (
     <span
@@ -253,7 +256,11 @@ function Detail({
               <MapPin size={18} className={icon} aria-hidden="true" />
             )}
             <span className="min-w-0 break-words">
-              {e.link ? "Videollamada" : e.location}
+              {e.link
+                ? isExternal(e.link)
+                  ? "Videollamada externa"
+                  : "Aula virtual de ADN Music"
+                : e.location}
               {e.link && e.location && (
                 <span className="block text-muted">{e.location}</span>
               )}
@@ -792,11 +799,15 @@ export function StudentAgenda({
               {canJoin(upNext, now) && upNext.link ? (
                 <a
                   href={upNext.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...(isExternal(upNext.link)
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
                   className="btn btn-sm w-full bg-ink text-paper hover:bg-ink-soft"
                 >
-                  <Video size={16} aria-hidden="true" /> Entrar a la clase
+                  <Video size={16} aria-hidden="true" />{" "}
+                  {isExternal(upNext.link)
+                    ? "Entrar a la clase"
+                    : "Entrar al aula"}
                 </a>
               ) : (
                 <p className="text-xs font-semibold">

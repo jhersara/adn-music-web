@@ -104,3 +104,33 @@
 @media (prefers-reduced-motion: no-preference) {
   .js [data-hero-item] { visibility: hidden; }
 }
+
+/* Aula virtual (LiveKit): sus componentes toman los colores y la letra de ADN Music. */
+.adn-classroom[data-lk-theme] {
+  --lk-bg: var(--color-ink);
+  --lk-bg2: var(--color-surface);
+  --lk-bg3: var(--color-surface-2);
+  --lk-bg4: var(--color-surface-3);
+  --lk-bg5: var(--color-surface-3);
+  --lk-fg: var(--color-paper);
+  --lk-accent-bg: var(--color-brand);
+  --lk-accent-fg: var(--color-on-brand);
+  --lk-danger: var(--color-danger);
+  --lk-success: var(--color-success);
+  --lk-border-color: var(--color-line);
+  --lk-border-radius: 1.25rem;
+  --lk-font-family: var(--font-sans);
+  --lk-grid-gap: 0.75rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.adn-classroom .lk-participant-tile {
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+}
+.adn-classroom .lk-participant-tile[data-lk-speaking="true"]:not([data-lk-source="screen_share"])::after {
+  border-color: var(--color-brand);
+}
+.adn-classroom .lk-participant-placeholder {
+  background: var(--color-surface);
+}

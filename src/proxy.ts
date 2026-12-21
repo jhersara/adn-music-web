@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED = ["/panel", "/docente", "/cuenta", "/admin"];
+const PROTECTED = ["/panel", "/docente", "/cuenta", "/admin", "/aula"];
 const AUTH_PAGES = ["/login", "/registro"];
 
 /**

@@ -159,7 +159,13 @@ export function SessionForm({
           ))}
         </SelectField>
       </div>
-      <TextField label="Enlace de la videollamada (Meet, Zoom…)" name="meetingUrl" type="url" defaultValue={session?.meeting_url ?? ""} />
+      <TextField
+        label="Enlace externo (opcional)"
+        name="meetingUrl"
+        type="url"
+        defaultValue={session?.meeting_url ?? ""}
+        hint="Déjalo vacío y la clase será en el aula virtual de ADN Music. Pon un enlace solo si vas a usar Meet o Zoom."
+      />
       <TextField label="Lugar (si es presencial)" name="location" defaultValue={session?.location ?? ""} />
       <AreaField label="Notas para los estudiantes" name="description" defaultValue={session?.description} rows={3} maxLength={2000} />
     </ActionForm>

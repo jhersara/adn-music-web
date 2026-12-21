@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/classroom-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,9 +59,13 @@ async function Attendance({ params }: { params: PageProps<"/docente/clases/[id]"
         {dateTime(session.starts_at)}
         {session.course ? ` · ${session.course.title}` : ""} · <span className="font-bold text-paper">{STATUS[row.status] ?? row.status}</span>
       </p>
-      {row.meeting_url && scheduled && (
-        <a href={row.meeting_url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm mt-4">
-          Abrir videollamada
+      {scheduled && (
+        <a
+          href={joinHref(row.id, row.meeting_url)}
+          {...(row.meeting_url ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          className="btn btn-primary btn-sm mt-4"
+        >
+          {row.meeting_url ? "Abrir videollamada" : "Entrar al aula"}
         </a>
       )}
       {mine && scheduled && (

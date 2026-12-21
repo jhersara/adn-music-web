@@ -1,3 +1,4 @@
+import { isExternal } from "@/lib/classroom-link";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -205,11 +206,15 @@ export function TeacherHomeView({
                   (nextMs - now <= 15 * 60 * 1000 ? (
                     <a
                       href={next.meetingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      {...(isExternal(next.meetingUrl)
+                        ? { target: "_blank", rel: "noopener noreferrer" }
+                        : {})}
                       className="btn btn-primary btn-sm"
                     >
-                      <Video size={16} aria-hidden="true" /> Entrar a la clase
+                      <Video size={16} aria-hidden="true" />{" "}
+                      {isExternal(next.meetingUrl)
+                        ? "Entrar a la clase"
+                        : "Entrar al aula"}
                     </a>
                   ) : (
                     <span className="btn btn-ghost btn-sm cursor-default opacity-60">
