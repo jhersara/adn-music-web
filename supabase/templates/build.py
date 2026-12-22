@@ -6,11 +6,11 @@ Cada plantilla muestra el código ({{ .Token }}) y, debajo, el enlace de siempre
 """
 from pathlib import Path
 
-LOGO = "https://adnmusic.com.co/email/adn-music-logo.png"
+LOGO = "https://adnmusicacademy.com/email/adn-music-logo.png"
 HERE = Path(__file__).parent
 RESET_HREF = (
-    "{{ if eq .RedirectTo `https://adnmusic.com.co/restablecer` }}"
-    "https://adnmusic.com.co/restablecer?token_hash={{ .TokenHash }}"
+    "{{ if eq .RedirectTo `https://adnmusicacademy.com/restablecer` }}"
+    "https://adnmusicacademy.com/restablecer?token_hash={{ .TokenHash }}"
     "{{ else }}{{ .ConfirmationURL }}{{ end }}"
 )
 FONT = "'Helvetica Neue',Helvetica,Arial,sans-serif"
@@ -64,7 +64,7 @@ def page(preheader, eyebrow, title, intro, code_label, button, outro, href="{{ .
       </td></tr>
       <tr><td align="center" style="padding:24px 12px 0;font:400 12px/1.6 {FONT};color:#77736d;">
         <strong style="color:#3d3a36;">ADN Music</strong> · Academia de música online<br>
-        <a href="https://adnmusic.com.co" style="color:#77736d;">adnmusic.com.co</a>
+        <a href="https://adnmusicacademy.com" style="color:#77736d;">adnmusicacademy.com</a>
       </td></tr>
     </table>
   </td></tr>
@@ -96,7 +96,7 @@ TEMPLATES = {
         code_label=None,
         button="Crear contraseña nueva",
         outro="Si no pediste este cambio, ignora este correo. Tu contraseña actual sigue funcionando.",
-        # Para adnmusic.com.co: enlace directo a /restablecer, que valida el token solo al guardar.
+        # Para adnmusicacademy.com: enlace directo a /restablecer, que valida el token solo al guardar.
         # Para cualquier otro sitio del mismo proyecto: el enlace estándar de Supabase.
         href=RESET_HREF,
     ),

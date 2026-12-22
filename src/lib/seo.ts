@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BUSINESS } from "@/lib/business";
 
 /** Dirección pública del sitio, sin barra final. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://adnmusic.com.co").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://adnmusicacademy.com").replace(/\/+$/, "");
 
 /** Rutas privadas o de cuenta: no tienen nada que buscar en Google. */
 export const PRIVATE_PATHS = [

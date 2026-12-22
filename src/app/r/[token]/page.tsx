@@ -31,7 +31,7 @@ type GuestRoom = {
 
 const nowMs = () => Date.now();
 
-/** Entrada de invitados sin cuenta: adnmusic.com.co/r/<enlace>. */
+/** Entrada de invitados sin cuenta: adnmusicacademy.com/r/<enlace>. */
 async function Invite({
   params,
 }: {

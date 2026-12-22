@@ -20,7 +20,7 @@ type Row = {
 const COLUMNS =
   "id,title,description,starts_at,ends_at,meeting_url,location,course:courses!fk_class_sessions_course_id(title),teacher:profiles!fk_class_sessions_teacher_id(name)";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SITE = "https://adnmusic.com.co";
+const SITE = "https://adnmusicacademy.com";
 /** Enlace para entrar: el externo del maestro o el aula virtual del sitio. */
 const joinUrl = (s: { id: string; meeting_url: string | null }) => {
   const href = joinHref(s.id, s.meeting_url);

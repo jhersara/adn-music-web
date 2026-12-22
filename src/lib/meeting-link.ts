@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 
 /**
- * Enlaces para invitados sin cuenta (adnmusic.com.co/r/<enlace>).
+ * Enlaces para invitados sin cuenta (adnmusicacademy.com/r/<enlace>).
  * El enlace sale de una clave secreta del servidor (MEETING_LINK_SECRET) y un valor al azar guardado
  * en la sala. La base guarda solo la huella del enlace, que es lo que se compara al entrar.
  */
@@ -25,11 +25,11 @@ export const guestToken = (roomId: string, nonce: string) =>
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
-/** Dirección del sitio según la petición (adnmusic.com.co en producción, la vista previa en local). */
+/** Dirección del sitio según la petición (adnmusicacademy.com en producción, la vista previa en local). */
 export async function siteOrigin() {
   const { headers } = await import("next/headers");
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "adnmusic.com.co";
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "adnmusicacademy.com";
   const proto =
     h.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");

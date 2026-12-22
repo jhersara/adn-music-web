@@ -39,7 +39,7 @@ export function InstrumentForm({ instrument: i }: { instrument: InstrumentValues
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             spellCheck={false}
-            hint={`adnmusic.com.co/cursos?instrumento=${slugify(slug) || "…"}`}
+            hint={`adnmusicacademy.com/cursos?instrumento=${slugify(slug) || "…"}`}
           />
           <TextInput
             name="sort_order"
