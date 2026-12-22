@@ -3,11 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, Quote } from "lucide-react";
 import { BrandMark } from "@/components/brand";
-import { courseImage } from "@/components/catalog/course-card";
+import { courseImage, SoonBadge } from "@/components/catalog/course-card";
 import { ScrollRow } from "@/components/home/scroll-row";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { type Course, courseLabel, formatPrice, getEnabledModalities, labelFor, modalityLine } from "@/lib/courses";
-import { getInstruments } from "@/lib/instruments";
+import { getInstruments, instrumentOf, instrumentPhoto } from "@/lib/instruments";
 import { SECTION_DEFAULTS, type HomeSections, type PlanCard } from "@/lib/home-sections";
 import { safeHref } from "@/lib/homepage";
 import { initials, type PublicTeacher } from "@/lib/teachers-public";
@@ -118,7 +118,7 @@ export async function FeaturedCourses({ courses, content, title }: { courses: Co
               <Link href={c.slug ? `/cursos/${c.slug}` : "/cursos"} className="group block">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-surface">
                   <Image
-                    src={courseImage(c.image_url) ?? BY_CATEGORY[c.category] ?? BY_CATEGORY.voice}
+                    src={courseImage(c.image_url) ?? instrumentPhoto(instrumentOf(c, instruments)) ?? BY_CATEGORY[c.category] ?? BY_CATEGORY.voice}
                     alt=""
                     fill
                     sizes="(min-width: 768px) 380px, 100vw"
@@ -127,6 +127,7 @@ export async function FeaturedCourses({ courses, content, title }: { courses: Co
                   {modalityLine(c, enabled) && (
                     <span className="absolute top-4 left-4 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-bold backdrop-blur">{modalityLine(c, enabled)}</span>
                   )}
+                  {!c.enrollment_open && <SoonBadge className="absolute bottom-4 left-4" />}
                 </div>
                 <div className="mt-5 flex items-start justify-between gap-4">
                   <div>

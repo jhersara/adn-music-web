@@ -52,7 +52,8 @@ async function Checkout({ params, searchParams }: PageProps<"/cursos/[slug]/insc
 
   const [enabled, instruments, { sections }] = await Promise.all([getEnabledModalities(), getInstruments(), getHomepage()]);
   const offers = offersOf(course, enabled);
-  if (!offers.length) redirect(`/cursos/${course.slug}#inscripcion`);
+  // Sin modalidades o con las inscripciones cerradas no hay nada que confirmar.
+  if (!offers.length || !course.enrollment_open) redirect(`/cursos/${course.slug}#inscripcion`);
 
   const wanted = typeof query.modalidad === "string" && KEYS.includes(query.modalidad as ModalityKey) ? (query.modalidad as ModalityKey) : null;
   const offer = offers.find((o) => o.key === wanted) ?? offers.find((o) => o.recommended) ?? offers[0];

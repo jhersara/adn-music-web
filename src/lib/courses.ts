@@ -22,10 +22,12 @@ export type Course = CourseOffer & {
   lessons_count: number;
   featured: boolean;
   is_demo: boolean;
+  /** false = se ve en la web con "Inscripciones pronto" y nadie puede inscribirse todavía. */
+  enrollment_open: boolean;
   teacher_id: string | null;
 };
 
-export const COURSE_FIELDS = `id,title,slug,short_description,description,price,compare_at_price,currency,image_url,duration,category,instrument,level,mode,lessons_count,featured,is_demo,teacher_id,${OFFER_FIELDS}`;
+export const COURSE_FIELDS = `id,title,slug,short_description,description,price,compare_at_price,currency,image_url,duration,category,instrument,level,mode,lessons_count,featured,is_demo,enrollment_open,teacher_id,${OFFER_FIELDS}`;
 const FIELDS = COURSE_FIELDS;
 
 /** Instrumentos: slug de la URL (en español) → categoría en la base de datos. */

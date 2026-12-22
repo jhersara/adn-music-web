@@ -29,6 +29,7 @@ type Row = CourseOffer & {
   featured: boolean;
   lessons_count: number;
   is_demo: boolean;
+  enrollment_open: boolean;
   enrollments: { count: number }[];
 };
 
@@ -48,7 +49,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
 
   let query = supabase
     .from("courses")
-    .select(`id,title,slug,image_url,category,instrument,mode,price,currency,status,ownership,featured,lessons_count,is_demo,${OFFER_FIELDS},enrollments(count)`)
+    .select(`id,title,slug,image_url,category,instrument,mode,price,currency,status,ownership,featured,lessons_count,is_demo,enrollment_open,${OFFER_FIELDS},enrollments(count)`)
     .order("sort_order")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -181,6 +182,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
               <td>
                 <span className="flex flex-wrap gap-1.5">
                   <Badge tone={statusOf(c.status).tone}>{statusOf(c.status).label}</Badge>
+                  {!c.enrollment_open && <Badge tone="brand">Inscripciones pronto</Badge>}
                   {c.ownership === "teacher" && <Badge>Maestro</Badge>}
                   {c.is_demo && <Badge tone="brand">Demo</Badge>}
                 </span>

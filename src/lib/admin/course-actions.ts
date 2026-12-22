@@ -65,6 +65,7 @@ const courseSchema = z
         v === "" ? null : new Date(`${v}T23:59:59-05:00`).toISOString(),
       ),
     featured: z.boolean(),
+    enrollment_open: z.boolean(),
     status: z.enum(["active", "inactive"]),
   })
   .superRefine(checkOffers)
@@ -88,6 +89,7 @@ function readCourse(fd: FormData) {
     sort_order: g("sort_order") || "0",
     promotion_ends_at: g("promotion_ends_at"),
     featured: fd.get("featured") === "on",
+    enrollment_open: fd.get("enrollment_open") === "on",
     status: fd.get("publish") === "on" ? "active" : "inactive",
   };
 }

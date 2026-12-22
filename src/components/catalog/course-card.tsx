@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Music2 } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Music2 } from "lucide-react";
 import { type Course, courseLabel, formatPrice, getEnabledModalities, labelFor, modalityLine } from "@/lib/courses";
 import { getInstruments } from "@/lib/instruments";
 
@@ -14,6 +14,15 @@ export function courseImage(url: string | null) {
   } catch {
     return null;
   }
+}
+
+/** Etiqueta de los cursos publicados que todavía no reciben inscripciones. */
+export function SoonBadge({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-extrabold text-on-brand ${className}`}>
+      <CalendarClock size={14} aria-hidden="true" /> Inscripciones pronto
+    </span>
+  );
 }
 
 export function CourseCover({ course, sizes, priority }: { course: Course; sizes: string; priority?: boolean }) {
@@ -38,7 +47,10 @@ export async function CourseCard({ course }: { course: Course }) {
   const href = course.slug ? `/cursos/${course.slug}` : "/cursos";
   return (
     <article className="group relative flex flex-col gap-4">
-      <CourseCover course={course} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+      <div className="relative">
+        <CourseCover course={course} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+        {!course.enrollment_open && <SoonBadge className="absolute bottom-4 left-4" />}
+      </div>
       <div className="flex flex-wrap gap-2 text-xs text-muted">
         <span className="rounded-full border border-line px-2.5 py-1">{instrument}</span>
         {modes && <span className="rounded-full border border-line px-2.5 py-1">{modes}</span>}

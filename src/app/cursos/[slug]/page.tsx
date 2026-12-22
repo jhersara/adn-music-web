@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, ListMusic, Play } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { courseImage } from "@/components/catalog/course-card";
+import { courseImage, SoonBadge } from "@/components/catalog/course-card";
 import { Eyebrow, tiltCard } from "@/components/home/sections";
 import { Rating, TeacherAvatar } from "@/components/teachers/teacher-card";
 import { alternates, jsonLd, openGraph, SITE_URL } from "@/lib/seo";
@@ -26,7 +26,7 @@ import { type ModalityKey, type Offer, offersOf } from "@/lib/modalities";
 import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { getPublicTeacher, type PublicTeacher } from "@/lib/teachers-public";
 import { createClient } from "@/lib/supabase/server";
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, contactLink } from "@/lib/business";
 import { enrollHref, modalityPhotos } from "@/lib/enroll";
 import { getHomepage } from "@/lib/homepage";
 import { BrandMark, Wordmark } from "@/components/brand";
@@ -72,7 +72,8 @@ function courseLd(course: Course, offers: Offer[]) {
       price: o.price,
       priceCurrency: course.currency,
       url,
-      availability: "https://schema.org/InStock",
+      // Con las inscripciones cerradas no se anuncia como disponible.
+      ...(course.enrollment_open ? { availability: "https://schema.org/InStock" } : {}),
     })),
     hasCourseInstance: { "@type": "CourseInstance", courseMode: "Online" },
   };
@@ -100,6 +101,27 @@ async function getViewer(courseId: string): Promise<Viewer> {
 }
 
 type PlanPhotos = Record<ModalityKey, string>;
+
+/** Mensaje para quien pregunta por un curso que aún no abre inscripciones. */
+const askAbout = (course: Course) =>
+  contactLink(`Hola, quiero saber cuándo abren las inscripciones de "${course.title}".`, `Inscripciones: ${course.title}`);
+
+/** Lo que va en lugar del botón de inscribirse mientras el curso no recibe inscripciones. */
+function SoonAction({ course, featured, muted }: { course: Course; featured: boolean; muted: string }) {
+  const ask = askAbout(course);
+  return (
+    <div className={`grid gap-1 border-t pt-5 ${featured ? "border-on-brand/25" : "border-line"}`}>
+      <p className="font-extrabold">Inscripciones pronto</p>
+      {ask ? (
+        <a href={ask.href} target="_blank" rel="noopener noreferrer" className={`justify-self-start text-sm font-bold underline underline-offset-4 ${muted}`}>
+          Pregúntanos cuándo abren
+        </a>
+      ) : (
+        <p className={`text-sm ${muted}`}>Muy pronto anunciaremos la fecha.</p>
+      )}
+    </div>
+  );
+}
 
 /** Botón de la tarjeta: lleva a la página de pago (si no hay sesión, primero a crear la cuenta y luego vuelve). */
 function CardCta({ href, label, featured }: { href: string; label: string; featured: boolean }) {
@@ -159,6 +181,8 @@ function OfferCard({
   const muted = featured ? "text-on-brand/75" : "text-muted";
   const action = enrolled ? (
     <p className={`text-sm font-bold ${muted}`}>Ya estás inscrito en este curso.</p>
+  ) : !course.enrollment_open ? (
+    <SoonAction course={course} featured={featured} muted={muted} />
   ) : (
     <div className="grid gap-3">
       {offer.price > 0 && <p className={`text-sm ${muted}`}>¿Tienes un cupón? Lo aplicas en el siguiente paso.</p>}
@@ -265,7 +289,7 @@ async function Enrollment({ course, offers, photos }: { course: Course; offers: 
             </Link>
           </p>
         )}
-        {viewer.userId && !viewer.enrolled && offers.some((o) => o.price > 0) && !BUSINESS.paymentsEnabled && (
+        {course.enrollment_open && viewer.userId && !viewer.enrolled && offers.some((o) => o.price > 0) && !BUSINESS.paymentsEnabled && (
           <p className="max-w-2xl text-sm text-muted">
             Para las opciones con precio nos escribes, te respondemos con los medios de pago (transferencia o Nequi) y activamos tu curso en cuanto lo confirmemos.
           </p>
@@ -402,6 +426,8 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
     ...(lessonCount ? [{ label: "Lecciones", value: String(lessonCount) }] : []),
   ];
   const teacher = teacherData?.teacher ?? null;
+  const open = course.enrollment_open;
+  const ask = open ? null : askAbout(course);
 
   return (
     <>
@@ -442,6 +468,7 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
             )}
             <h1 className="display mt-4 text-[clamp(3rem,8vw,6.5rem)]">{course.title}</h1>
             <p className="mt-4 text-sm font-bold text-muted">{meta.join("  ·  ")}</p>
+            {!open && <SoonBadge className="mt-5" />}
             {course.short_description && <p className="mt-6 max-w-lg text-lg text-paper/85">{course.short_description}</p>}
             <div className="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
               {offers.length > 0 && (
@@ -458,7 +485,7 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
               <div className="flex flex-wrap gap-3">
                 {offers.length > 0 && (
                   <a href="#inscripcion" className="btn btn-primary">
-                    {offers.length > 1 ? "Ver opciones" : "Inscribirme"}
+                    {offers.length > 1 ? "Ver opciones" : open ? "Inscribirme" : "Ver detalles"}
                   </a>
                 )}
                 {modules.length > 0 && (
@@ -482,7 +509,9 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
           </div>
           {offers.length > 0 && (
             <p className="max-w-sm text-muted md:text-right">
-              {offers.some((o) => o.price > 0) ? "Si tienes un cupón de descuento, lo aplicas en la tarjeta y ves el total al instante." : "Inscríbete gratis con tu cuenta de ADN Music."}
+              {!open
+                ? "Las inscripciones abren pronto. Mientras tanto, mira las opciones y sus precios."
+                : offers.some((o) => o.price > 0) ? "Si tienes un cupón de descuento, lo aplicas en la tarjeta y ves el total al instante." : "Inscríbete gratis con tu cuenta de ADN Music."}
             </p>
           )}
         </div>
@@ -533,9 +562,20 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
                 {from && <span className="mr-2 align-middle text-sm tracking-[0.16em]">Desde</span>}
                 {formatPrice(lowest, course.currency)}
               </p>
-              <a href="#inscripcion" className="btn bg-ink text-paper hover:bg-surface-2">
-                Inscribirme <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
+              {open ? (
+                <a href="#inscripcion" className="btn bg-ink text-paper hover:bg-surface-2">
+                  Inscribirme <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ) : (
+                <>
+                  <p className="font-extrabold">Inscripciones pronto</p>
+                  {ask && (
+                    <a href={ask.href} target="_blank" rel="noopener noreferrer" className="btn bg-ink text-paper hover:bg-surface-2">
+                      {ask.label} <ArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </div>

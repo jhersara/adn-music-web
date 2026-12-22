@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Clock, ListMusic, Sparkles } from "lucide-react";
-import { courseImage } from "@/components/catalog/course-card";
+import { courseImage, SoonBadge } from "@/components/catalog/course-card";
 import { ArrowDot, tiltCard } from "@/components/home/sections";
 import { type Course, formatPrice, labelFor, modalityLine, priceLabel } from "@/lib/courses";
 import type { EnabledModalities } from "@/lib/modalities";
@@ -48,6 +48,7 @@ export function FeaturedCourse({ course: c, instrument, enabled }: { course: Cou
             <Sparkles size={14} aria-hidden="true" /> Destacado
           </span>
         )}
+        {!c.enrollment_open && <SoonBadge className="absolute bottom-5 left-5" />}
       </div>
       <div className="flex flex-col p-7 md:p-10">
         <p className="text-xs font-bold tracking-[0.12em] text-muted uppercase">
@@ -99,6 +100,7 @@ export function CourseTile({ course: c, index, instrument, enabled }: { course: 
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
         <span className="absolute top-4 left-4 rounded-full bg-ink/60 px-3 py-1 text-xs font-bold backdrop-blur-md">{nameOf(c, instrument)}</span>
+        {!c.enrollment_open && <SoonBadge className="absolute bottom-4 left-4" />}
       </div>
       <div className="flex flex-1 flex-col p-6">
         <h2 className="display text-[1.75rem]">{c.title}</h2>

@@ -65,7 +65,7 @@ export async function getTeacherProfile(id: string): Promise<TeacherView | null>
   const specInst = instruments.find((i) => spec && (i.name.toLowerCase() === spec || spec.includes(i.name.toLowerCase())));
   const hero = instrumentPhoto(specInst) ?? courses[0]?.cover ?? fallbackPhoto;
 
-  const privateCourse = courses.find((c) => offersOf(c.course, enabled).some((o) => o.key === "private")) ?? null;
+  const privateCourse = courses.find((c) => c.course.enrollment_open && offersOf(c.course, enabled).some((o) => o.key === "private")) ?? null;
   const privateHref =
     contactLink(`Hola, quiero una clase 1 a 1 con ${teacher.name}. Me interesa trabajar: `, `Clase 1 a 1 con ${teacher.name}`)?.href ?? null;
 

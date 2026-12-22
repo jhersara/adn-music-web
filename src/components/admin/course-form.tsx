@@ -25,6 +25,7 @@ export type CourseFormValues = CourseOffer & {
   teacher_id: string | null;
   sort_order: number;
   featured: boolean;
+  enrollment_open: boolean;
   status: string;
 };
 
@@ -45,6 +46,7 @@ const EMPTY: CourseFormValues = {
   teacher_id: null,
   sort_order: 0,
   featured: false,
+  enrollment_open: true,
   status: "inactive",
   ...EMPTY_OFFER,
 };
@@ -186,8 +188,14 @@ export function CourseForm({
           <Section title="Publicación">
             <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
               {["active", "inactive"].includes(c.status) && (
-                <Toggle name="publish" label="Publicado" description="Visible en el catálogo y se puede comprar." defaultChecked={c.status === "active"} />
+                <Toggle name="publish" label="Publicado" description="Visible en el catálogo." defaultChecked={c.status === "active"} />
               )}
+              <Toggle
+                name="enrollment_open"
+                label="Inscripciones abiertas"
+                description="Si lo apagas, el curso se ve con la etiqueta «Inscripciones pronto» y nadie puede inscribirse."
+                defaultChecked={c.enrollment_open}
+              />
               <Toggle name="featured" label="Destacado" description="Aparece primero y en la página de inicio." defaultChecked={c.featured} />
             </div>
             <TextInput

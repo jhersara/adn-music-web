@@ -45,7 +45,7 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
   const { data: course } = await supabase
     .from("courses")
     .select(
-      `id,title,slug,short_description,description,price,compare_at_price,promotion_ends_at,currency,category,level,mode,instrument,duration,teacher_id,sort_order,featured,status,image_url,lessons_count,rating_average,rating_count,ownership,commission_rate,review_notes,submitted_at,${OFFER_FIELDS},owner:profiles!fk_courses_teacher_id(name)`,
+      `id,title,slug,short_description,description,price,compare_at_price,promotion_ends_at,currency,category,level,mode,instrument,duration,teacher_id,sort_order,featured,enrollment_open,status,image_url,lessons_count,rating_average,rating_count,ownership,commission_rate,review_notes,submitted_at,${OFFER_FIELDS},owner:profiles!fk_courses_teacher_id(name)`,
     )
     .eq("id", id)
     .maybeSingle<CourseRow>();

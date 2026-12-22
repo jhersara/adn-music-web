@@ -29,9 +29,10 @@ function priceFaq(l: Landing, courses: Course[], enabled: EnabledModalities) {
     return [`${c.title}: ${list.join("; ")}`];
   });
   if (!parts.length) return null;
+  const closed = courses.slice(0, 4).every((c) => !c.enrollment_open);
   return {
     q: `¿Cuánto cuestan los ${l.coursesTitle.toLowerCase()}?`,
-    a: `Estos son los precios de hoy en ADN Music. ${parts.join(". ")}. Cada curso muestra en su página qué incluye cada modalidad, y si tienes un cupón de descuento lo aplicas al inscribirte.`,
+    a: `Estos son los precios de hoy en ADN Music. ${parts.join(". ")}. Cada curso muestra en su página qué incluye cada modalidad, y ${closed ? "las inscripciones abren pronto" : "si tienes un cupón de descuento lo aplicas al inscribirte"}.`,
   };
 }
 

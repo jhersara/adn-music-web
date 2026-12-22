@@ -45,7 +45,7 @@ async function llmsText() {
       .filter((c) => c.slug && !c.is_demo)
       .map(
         (c) =>
-          `- [${line(c.title)}](${SITE_URL}/cursos/${c.slug})${c.short_description ? `: ${line(c.short_description)}` : ""}`,
+          `- [${line(c.title)}](${SITE_URL}/cursos/${c.slug})${c.short_description ? `: ${line(c.short_description)}` : ""}${c.enrollment_open ? "" : " (inscripciones pronto)"}`,
       ),
     "",
     "## Maestros",
