@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { mainCategory } from "@/lib/category";
 import { isAllowedPhoto, SECTION_DEFAULTS } from "@/lib/home-sections";
 
 /** Instrumento del catálogo (círculos de /cursos). Se gestiona en el panel: Cursos → Instrumentos. */
@@ -9,7 +10,7 @@ export type Instrument = {
   slug: string;
   name: string;
   photo_url: string | null;
-  /** Categoría antigua del curso con la que se relaciona (solo los 6 de siempre). */
+  /** Categoría antigua del curso con la que se relaciona (solo los de siempre). */
   category: string | null;
   sort_order: number;
   visible: boolean;
@@ -21,7 +22,6 @@ const L = SECTION_DEFAULTS.learn.cards;
 /** Si la tabla no responde, la web sigue con los instrumentos de siempre. */
 export const DEFAULT_INSTRUMENTS: Instrument[] = [
   { slug: "canto", name: "Canto", category: "voice", photo_url: L[0].photo },
-  { slug: "tecnica-vocal", name: "Técnica vocal", category: "vocal_technique", photo_url: L[1].photo },
   { slug: "piano", name: "Piano", category: "piano", photo_url: L[2].photo },
   { slug: "guitarra", name: "Guitarra", category: "guitar", photo_url: L[3].photo },
   { slug: "partituras", name: "Partituras", category: "sheet_music", photo_url: L[4].photo },
@@ -59,5 +59,5 @@ export function instrumentOf(course: { instrument: string | null; category: stri
     if (bySlug) return bySlug;
   }
   if (course.category === "other") return undefined;
-  return list.find((i) => i.category === course.category);
+  return list.find((i) => i.category === mainCategory(course.category));
 }

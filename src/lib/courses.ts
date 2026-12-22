@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { type Instrument, instrumentOf } from "@/lib/instruments";
 import { ALL_ENABLED, type CourseOffer, type EnabledModalities, MODALITIES, OFFER_FIELDS, offersOf } from "@/lib/modalities";
+import { mainCategory } from "@/lib/category";
 
 export type Course = CourseOffer & {
   id: string;
@@ -33,7 +34,6 @@ const FIELDS = COURSE_FIELDS;
 /** Instrumentos: slug de la URL (en español) → categoría en la base de datos. */
 export const INSTRUMENTS = [
   { slug: "canto", label: "Canto", category: "voice" },
-  { slug: "tecnica-vocal", label: "Técnica vocal", category: "vocal_technique" },
   { slug: "piano", label: "Piano", category: "piano" },
   { slug: "guitarra", label: "Guitarra", category: "guitar" },
   { slug: "partituras", label: "Partituras", category: "sheet_music" },
@@ -53,7 +53,7 @@ export const LEVELS = [
 ] as const;
 
 export const labelFor = {
-  category: (v: string) => INSTRUMENTS.find((i) => i.category === v)?.label ?? "Otro",
+  category: (v: string) => INSTRUMENTS.find((i) => i.category === mainCategory(v))?.label ?? "Otro",
   mode: (v: string) => MODES.find((m) => m.value === v)?.label ?? v,
   level: (v: string) => (v === "all" ? "Todos los niveles" : (LEVELS.find((l) => l.value === v)?.label ?? v)),
 };

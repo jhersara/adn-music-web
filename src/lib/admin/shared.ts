@@ -14,7 +14,6 @@ export const CURRENCIES = ["COP", "USD", "EUR", "MXN", "ARS", "CLP", "PEN"] as c
 
 export const CATEGORY_OPTIONS = [
   { value: "voice", label: "Canto" },
-  { value: "vocal_technique", label: "Técnica vocal" },
   { value: "piano", label: "Piano" },
   { value: "guitar", label: "Guitarra" },
   { value: "sheet_music", label: "Partituras" },

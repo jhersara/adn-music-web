@@ -22,6 +22,7 @@ import {
   labelFor,
   type OutlineModule,
 } from "@/lib/courses";
+import { mainCategory } from "@/lib/category";
 import { type ModalityKey, type Offer, offersOf } from "@/lib/modalities";
 import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { getPublicTeacher, type PublicTeacher } from "@/lib/teachers-public";
@@ -408,7 +409,7 @@ async function CourseDetail({ params }: { params: PageProps<"/cursos/[slug]">["p
   ]);
   const photos: PlanPhotos = modalityPhotos(sections.plans.cards);
   const instrument = instrumentOf(course, instruments);
-  const landing = LANDINGS.find((l) => l.category === (instrument ? instrument.category : course.category));
+  const landing = LANDINGS.find((l) => l.category === (instrument ? instrument.category : mainCategory(course.category)));
   const label = instrument?.name ?? labelFor.category(course.category);
   const cover = courseImage(course.image_url) ?? instrumentPhoto(instrument) ?? SECTION_DEFAULTS.learn.cards[0].photo;
   const offers = offersOf(course, enabled);

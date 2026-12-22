@@ -1,5 +1,5 @@
 /** Glosario musical (/glosario). `see` enlaza a una página de clases (slug de LANDINGS). */
-export type Term = { id: string; name: string; text: string; see: "teoria-musical" | "partituras" | "canto" | "tecnica-vocal" | "piano" | "guitarra" };
+export type Term = { id: string; name: string; text: string; see: "teoria-musical" | "partituras" | "canto" | "piano" | "guitarra" };
 
 export const GLOSSARY: Term[] = [
   { id: "acorde", name: "Acorde", see: "teoria-musical", text: "Tres o más notas que suenan juntas. El más sencillo es la tríada: do, mi y sol forman do mayor. Si bajas el mi medio tono, se vuelve do menor y el color cambia por completo. Con tres o cuatro acordes se acompañan muchísimas canciones." },
@@ -16,7 +16,7 @@ export const GLOSSARY: Term[] = [
   { id: "digitacion", name: "Digitación", see: "piano", text: "Qué dedo toca cada nota. En piano los dedos se numeran del 1 (pulgar) al 5 (meñique). Una buena digitación hace que un pasaje rápido se sienta fácil." },
   { id: "dinamica", name: "Dinámica", see: "partituras", text: "Los cambios de volumen en la música. Va del pianissimo (pp, muy suave) al fortissimo (ff, muy fuerte). Es uno de los recursos más simples para que una canción deje de sonar plana." },
   { id: "escala", name: "Escala", see: "teoria-musical", text: "Serie de notas ordenadas que sirve de base para melodías y acordes. La mayor sigue el patrón tono, tono, semitono, tono, tono, tono, semitono. Do mayor son las teclas blancas de do a do." },
-  { id: "falsete", name: "Falsete", see: "tecnica-vocal", text: "Forma ligera y con más aire de cantar notas agudas, en la que las cuerdas vocales vibran sobre todo por el borde. Se usa como color en el pop, el soul y muchos estilos tradicionales." },
+  { id: "falsete", name: "Falsete", see: "canto", text: "Forma ligera y con más aire de cantar notas agudas, en la que las cuerdas vocales vibran sobre todo por el borde. Se usa como color en el pop, el soul y muchos estilos tradicionales." },
   { id: "figuras", name: "Figuras musicales", see: "partituras", text: "Símbolos que indican cuánto dura un sonido. En 4/4 la redonda dura cuatro tiempos, la blanca dos, la negra uno, la corchea medio y la semicorchea un cuarto. Cada una tiene un silencio que dura lo mismo." },
   { id: "intervalo", name: "Intervalo", see: "teoria-musical", text: "Distancia entre dos notas. De do a mi hay una tercera; de do a sol, una quinta. Reconocerlos de oído ayuda mucho a sacar canciones sin partitura." },
   { id: "ligadura", name: "Ligadura", see: "partituras", text: "Línea curva entre notas. Si une dos notas iguales, suma sus duraciones. Si cubre notas distintas, pide tocarlas o cantarlas conectadas, sin cortes." },
@@ -26,10 +26,10 @@ export const GLOSSARY: Term[] = [
   { id: "octava", name: "Octava", see: "teoria-musical", text: "Distancia entre una nota y la siguiente con el mismo nombre. La más aguda vibra al doble de frecuencia: por eso suenan iguales y a la vez distintas. En el piano las separan doce semitonos." },
   { id: "pentagrama", name: "Pentagrama", see: "partituras", text: "Las cinco líneas y cuatro espacios donde se escribe la música. Mientras más arriba está la nota, más aguda suena. Las que no caben se escriben con líneas adicionales." },
   { id: "progresion", name: "Progresión de acordes", see: "teoria-musical", text: "Orden en que se suceden los acordes de una canción. Una de las más usadas en la música popular es I–V–vi–IV: en do mayor, do, sol, la menor y fa." },
-  { id: "registro", name: "Registro vocal", see: "tecnica-vocal", text: "Zona de la voz con un mismo mecanismo y color. Se habla de voz de pecho para lo grave y voz de cabeza para lo agudo. La voz mixta busca unir las dos sin que se note el cambio." },
+  { id: "registro", name: "Registro vocal", see: "canto", text: "Zona de la voz con un mismo mecanismo y color. Se habla de voz de pecho para lo grave y voz de cabeza para lo agudo. La voz mixta busca unir las dos sin que se note el cambio." },
   { id: "ritmo", name: "Ritmo", see: "teoria-musical", text: "Organización de los sonidos y silencios en el tiempo. No es lo mismo que el pulso: el pulso es el latido constante, y el ritmo es lo que pasa encima de él." },
   { id: "tempo", name: "Tempo", see: "partituras", text: "Velocidad de la música. Se indica en pulsos por minuto o con palabras italianas: largo (muy lento), andante (caminando), allegro (rápido), presto (muy rápido)." },
   { id: "timbre", name: "Timbre", see: "canto", text: "El color de un sonido. Es lo que permite distinguir una flauta de una guitarra, o a dos personas cantando la misma nota al mismo volumen." },
   { id: "tonalidad", name: "Tonalidad", see: "teoria-musical", text: "La nota y la escala alrededor de las que gira una pieza. Decir que una canción está en re mayor significa que re se siente como el punto de llegada. Cambiar de tono una canción es mover todo a otra tonalidad." },
-  { id: "vibrato", name: "Vibrato", see: "tecnica-vocal", text: "Oscilación pequeña y regular de la altura de una nota sostenida. En la voz aparece cuando el aire y las cuerdas están equilibrados; por eso se suele trabajar la nota recta y estable antes de buscarlo." },
+  { id: "vibrato", name: "Vibrato", see: "canto", text: "Oscilación pequeña y regular de la altura de una nota sostenida. En la voz aparece cuando el aire y las cuerdas están equilibrados; por eso se suele trabajar la nota recta y estable antes de buscarlo." },
 ];

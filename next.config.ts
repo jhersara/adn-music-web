@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
       },
       { source: "/recuperar-contrasena", destination: "/recuperar", permanent: true },
       { source: "/gracias", destination: "/", permanent: true },
+      // Técnica vocal se unió con canto (es el mismo curso).
+      { source: "/clases/tecnica-vocal", destination: "/clases/canto", permanent: true },
     ];
   },
   images: {

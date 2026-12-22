@@ -6,6 +6,7 @@ import { saveCourse } from "@/lib/admin/course-actions";
 import { CURRENCIES, LEVEL_OPTIONS, slugify } from "@/lib/admin/shared";
 import { type CourseOffer, type EnabledModalities } from "@/lib/modalities";
 import { EMPTY_OFFER, ModalityFields } from "@/components/admin/modality-fields";
+import { mainCategory } from "@/lib/category";
 
 export type CourseFormValues = CourseOffer & {
   id?: string;
@@ -80,7 +81,7 @@ export function CourseForm({
   const c = course ?? EMPTY;
   // Instrumento actual: el elegido o, en cursos de antes, el de su categoría.
   const currentInstrument = course
-    ? (instruments.find((i) => i.slug === c.instrument) ?? (c.category === "other" ? undefined : instruments.find((i) => i.category === c.category)))?.slug ?? ""
+    ? (instruments.find((i) => i.slug === c.instrument) ?? (c.category === "other" ? undefined : instruments.find((i) => i.category === mainCategory(c.category))))?.slug ?? ""
     : (instruments.find((i) => i.visible)?.slug ?? "");
   const [title, setTitle] = useState(c.title);
   const [slugTouched, setSlugTouched] = useState(Boolean(c.id));

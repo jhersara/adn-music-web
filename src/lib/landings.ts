@@ -1,5 +1,6 @@
 import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import type { Course } from "@/lib/courses";
+import { mainCategory } from "@/lib/category";
 
 /**
  * Páginas de "clases de …": una por cada búsqueda que queremos ganar en Google
@@ -97,22 +98,22 @@ export const LANDINGS: Landing[] = [
   },
   {
     slug: "canto",
-    name: "Canto",
+    name: "Canto y técnica vocal",
     category: "voice",
-    metaTitle: "Clases de canto online en vivo y 1 a 1 | ADN Music",
+    metaTitle: "Clases de canto y técnica vocal online | ADN Music",
     metaDescription:
-      "Aprende a cantar online con maestros reales: respiración, afinación y cuidado de la voz desde cero. Clases en vivo, grupales o 1 a 1.",
-    eyebrow: "Clases de canto online",
-    h1: "Clases de canto online en vivo.",
+      "Aprende a cantar online con maestros reales: respiración, afinación y técnica vocal desde cero. Clases en vivo, grupales o 1 a 1.",
+    eyebrow: "Clases de canto y técnica vocal online",
+    h1: "Clases de canto y técnica vocal online.",
     hook: "Aprende a cantar y encuentra tu voz",
     intro:
-      "Clases de canto online para cantar con más seguridad: respiración, afinación, proyección y cuidado de la voz, con un maestro que te escucha y te corrige en cada clase.",
+      "Clases de canto y técnica vocal online para cantar con más control y seguridad: respiración, afinación, resonancia y cuidado de la voz, con un maestro que te escucha y te corrige en cada clase.",
     photo: photo(0),
     learnTitle: "Lo que vas a aprender en canto",
     learn: [
-      { title: "Respiración", body: "Cómo apoyar la voz para cantar frases largas sin cansarte." },
+      { title: "Respiración y apoyo", body: "Controlar el aire para sostener notas y frases largas sin cansarte." },
       { title: "Afinación y oído", body: "Ejercicios para cantar afinado y reconocer lo que escuchas." },
-      { title: "Cuidado de la voz", body: "Calentamientos y hábitos para cantar sin forzar ni lastimarte." },
+      { title: "Técnica y cuidado de la voz", body: "Resonancia, paso entre registros y calentamientos para cantar sin forzar." },
       { title: "Interpretación", body: "Llevar todo a canciones reales y cantar con confianza frente a otros." },
     ],
     coursesTitle: "Cursos de canto",
@@ -120,36 +121,10 @@ export const LANDINGS: Landing[] = [
     faqs: [
       { q: "¿Se puede aprender a cantar online?", a: "Sí. En la clase tu maestro te escucha, te corrige y te deja ejercicios para practicar en casa. Lo importante es la práctica constante entre clases." },
       { q: "¿Necesito tener buena voz para empezar?", a: "No. Las clases son justamente para desarrollar tu voz: respiración, afinación y técnica se aprenden con práctica." },
+      { q: "¿Las clases de canto incluyen técnica vocal?", a: "Sí, es el mismo curso. Trabajas cómo funciona tu voz (respiración, resonancia y extensión) y lo aplicas en canciones reales." },
+      { q: "¿Sirve si canto en un coro o en la iglesia?", a: "Sí. Te ayuda a cantar más tiempo sin cansarte, afinar mejor y cuidar tu voz en ensayos y presentaciones." },
       { q: "¿Cómo son las clases de canto online?", a: FORMATS_ANSWER },
       { q: "¿Qué necesito para tomar las clases?", a: "Un celular o computador con conexión a internet, audífonos si los tienes y un lugar tranquilo donde puedas cantar." },
-    ],
-  },
-  {
-    slug: "tecnica-vocal",
-    name: "Técnica vocal",
-    category: "vocal_technique",
-    metaTitle: "Clases de técnica vocal online en vivo | ADN Music",
-    metaDescription:
-      "Mejora tu técnica vocal online con maestros reales: respiración, resonancia, afinación y resistencia para cantar sin forzar la voz.",
-    eyebrow: "Técnica vocal online",
-    h1: "Clases de técnica vocal online.",
-    hook: "Canta con más control y menos esfuerzo",
-    intro:
-      "Clases de técnica vocal online para quienes ya cantan y quieren más control: respiración, resonancia, extensión y resistencia, para cantar mejor y cuidar la voz.",
-    photo: photo(1),
-    learnTitle: "Lo que vas a trabajar en técnica vocal",
-    learn: [
-      { title: "Apoyo y respiración", body: "Controlar el aire para sostener notas y frases con estabilidad." },
-      { title: "Resonancia y proyección", body: "Hacer que tu voz suene más llena sin gritar ni forzar." },
-      { title: "Extensión", body: "Pasar entre registros con suavidad y ganar notas con seguridad." },
-      { title: "Resistencia y salud vocal", body: "Cantar por más tiempo sin fatiga y cuidar tu instrumento." },
-    ],
-    coursesTitle: "Cursos de técnica vocal",
-    emptyText: "Estamos preparando nuevos grupos de técnica vocal. Escríbenos y te avisamos apenas abran, o empieza con clases 1 a 1.",
-    faqs: [
-      { q: "¿Qué diferencia hay entre canto y técnica vocal?", a: "Las clases de canto te llevan a interpretar canciones. La técnica vocal se enfoca en cómo funciona tu voz: respiración, resonancia y extensión, para que cantes con más control." },
-      { q: "¿Sirve si canto en un coro o en la iglesia?", a: "Sí. La técnica vocal te ayuda a cantar más tiempo sin cansarte, afinar mejor y cuidar tu voz en ensayos y presentaciones." },
-      { q: "¿Cómo son las clases de técnica vocal online?", a: FORMATS_ANSWER },
     ],
   },
   {
@@ -242,7 +217,7 @@ const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "
 
 /** Cursos que corresponden a una página: por categoría o, si no tiene, por palabras en el título o la descripción. */
 export function coursesFor(landing: Landing, courses: Course[]) {
-  if (landing.category) return courses.filter((c) => c.category === landing.category);
+  if (landing.category) return courses.filter((c) => mainCategory(c.category) === landing.category);
   const words = (landing.words ?? []).map(normalize);
   return courses.filter((c) => {
     const text = normalize(`${c.title} ${c.short_description ?? ""} ${c.description}`);

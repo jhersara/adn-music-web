@@ -28,7 +28,8 @@ const pick = (v: string | string[] | undefined) => (typeof v === "string" && v.l
 async function Catalog({ searchParams }: { searchParams: PageProps<"/cursos">["searchParams"] }) {
   const sp = await searchParams;
   const current: CatalogFilters = {
-    instrumento: pick(sp.instrumento),
+    // Enlaces guardados de cuando técnica vocal estaba aparte de canto.
+    instrumento: sp.instrumento === "tecnica-vocal" ? "canto" : pick(sp.instrumento),
     modo: pick(sp.modo),
     nivel: pick(sp.nivel),
     q: pick(sp.q),

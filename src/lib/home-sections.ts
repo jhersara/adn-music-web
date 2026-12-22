@@ -46,7 +46,8 @@ export const SECTION_DEFAULTS: HomeSections = {
     body: "Desliza para ver todas las áreas. Cada una tiene cursos para empezar desde cero o seguir avanzando.",
     cards: [
       { visible: true, name: "Canto", note: "Encuentra tu voz y cuídala", photo: u("photo-1565145368739-29e5a81be478"), href: "/clases/canto" },
-      { visible: true, name: "Técnica vocal", note: "Respiración, afinación y resistencia", photo: u("photo-1453738773917-9c3eff1db985"), href: "/clases/tecnica-vocal" },
+      // Las tarjetas se guardan por posición: esta queda apagada porque técnica vocal ya hace parte de canto.
+      { visible: false, name: "Técnica vocal", note: "Respiración, afinación y resistencia", photo: u("photo-1453738773917-9c3eff1db985"), href: "/clases/canto" },
       { visible: true, name: "Piano", note: "Desde cero hasta acompañar", photo: u("photo-1552422535-c45813c61732"), href: "/clases/piano" },
       { visible: true, name: "Guitarra", note: "Acordes, ritmo y repertorio", photo: u("photo-1510915361894-db8b60106cb1"), href: "/clases/guitarra" },
       { visible: true, name: "Partituras", note: "Lee música con seguridad", photo: u("photo-1507838153414-b4b713384a76"), href: "/clases/partituras" },

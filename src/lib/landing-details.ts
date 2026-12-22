@@ -34,26 +34,15 @@ export const LANDING_DETAILS: Record<string, { sections: LandingDetail[]; guides
           "Entre clases rinde más practicar 15 minutos al día que dos horas el domingo. La voz depende de músculos pequeños que se cansan rápido y aprenden por repetición.",
         ],
       },
-    ],
-    guides: ["calentamiento-vocal", "respiracion-para-cantar", "tipos-de-voz"],
-    faqs: [
-      { q: "¿Cuánto tiempo se tarda en aprender a cantar?", a: "Depende de cuánto practiques y desde dónde empieces. Con práctica corta casi todos los días, lo primero que se nota es más control del aire y mejor afinación. Cantar con seguridad en público toma más tiempo, y hasta los profesionales siguen tomando clase." },
-      { q: "¿A qué edad se puede empezar?", a: "La voz se puede trabajar a cualquier edad. En niños se evita forzar volumen o notas extremas, y en adolescentes se adapta el repertorio mientras la voz cambia. Los menores de edad estudian con la autorización de su acudiente." },
-      { q: "¿Es mejor una clase 1 a 1 o grupal?", a: "En la clase 1 a 1 todo el tiempo es para tu voz y el horario se acuerda contigo. En la grupal aprendes también de escuchar a otros y pierdes el miedo a cantar frente a la gente. Si tienes un problema puntual o una audición cerca, la 1 a 1 va más directo." },
-      { q: "¿Puedo cantar las canciones que me gustan?", a: "Sí. El repertorio se elige contigo. A veces tu maestro cambia el tono o propone empezar por una canción más cómoda para que la técnica se asiente primero." },
-    ],
-  },
-  "tecnica-vocal": {
-    sections: [
       {
-        title: "Qué se trabaja en una clase de técnica vocal",
+        title: "Cómo se trabaja la técnica vocal",
         body: [
           "La técnica vocal mira el instrumento antes que la canción. Se trabaja en cuatro frentes: cómo entra y sale el aire, cómo se juntan las cuerdas vocales, dónde resuena el sonido y cómo se articula el texto. Casi cualquier problema al cantar se explica por uno de esos cuatro.",
           "Tu maestro te escucha en ejercicios cortos (escalas, sirenas, vocales sostenidas) y te pide ajustes pequeños. Un buen ejercicio se siente fácil: si duele, raspa o te obliga a empujar, hay que cambiarlo.",
         ],
       },
       {
-        title: "Para quién es",
+        title: "A quién le ayuda la técnica vocal",
         body: ["Es para personas que ya usan la voz y quieren que responda mejor. También sirve como base antes de entrar a repertorio."],
         list: [
           "Cantantes de coro, de iglesia o de banda que terminan roncos después de ensayar.",
@@ -70,12 +59,15 @@ export const LANDING_DETAILS: Record<string, { sections: LandingDetail[]; guides
         ],
       },
     ],
-    guides: ["ejercicios-de-tecnica-vocal", "respiracion-para-cantar", "calentamiento-vocal"],
+    guides: ["ejercicios-de-tecnica-vocal", "calentamiento-vocal", "respiracion-para-cantar", "tipos-de-voz"],
     faqs: [
+      { q: "¿Cuánto tiempo se tarda en aprender a cantar?", a: "Depende de cuánto practiques y desde dónde empieces. Con práctica corta casi todos los días, lo primero que se nota es más control del aire y mejor afinación. Cantar con seguridad en público toma más tiempo, y hasta los profesionales siguen tomando clase." },
+      { q: "¿A qué edad se puede empezar?", a: "La voz se puede trabajar a cualquier edad. En niños se evita forzar volumen o notas extremas, y en adolescentes se adapta el repertorio mientras la voz cambia. Los menores de edad estudian con la autorización de su acudiente." },
+      { q: "¿Es mejor una clase 1 a 1 o grupal?", a: "En la clase 1 a 1 todo el tiempo es para tu voz y el horario se acuerda contigo. En la grupal aprendes también de escuchar a otros y pierdes el miedo a cantar frente a la gente. Si tienes un problema puntual o una audición cerca, la 1 a 1 va más directo." },
+      { q: "¿Puedo cantar las canciones que me gustan?", a: "Sí. El repertorio se elige contigo. A veces tu maestro cambia el tono o propone empezar por una canción más cómoda para que la técnica se asiente primero." },
       { q: "¿Cuántas veces a la semana debo practicar técnica vocal?", a: "Entre cuatro y seis días a la semana, en sesiones de 10 a 20 minutos. Conviene dejar al menos un día de descanso y parar si la voz se siente cansada." },
       { q: "¿Puedo ganar notas más agudas?", a: "Casi todas las personas pueden ampliar su rango un poco y, sobre todo, usar con comodidad notas que ya tienen y hoy les cuestan. Se logra con coordinación, no con fuerza." },
       { q: "¿La técnica vocal se puede trabajar por internet?", a: "Sí. El maestro puede oír afinación, respiración, tensión y articulación por video. Lo que no se puede es cantar los dos exactamente al mismo tiempo, por el pequeño retraso de internet: se trabaja por turnos y tú pones la pista en tu lado." },
-      { q: "¿Necesito saber leer partituras?", a: "No. Los ejercicios se aprenden de oído. Si más adelante quieres leer, tenemos clases de partituras." },
     ],
   },
   piano: {

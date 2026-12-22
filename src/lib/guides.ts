@@ -75,7 +75,7 @@ export const GUIDES: Guide[] = [
       { q: "¿Sirve tomar miel o té antes de cantar?", a: "Pueden aliviar la garganta, pero no tocan las cuerdas vocales y no reemplazan el calentamiento. Lo que más ayuda es tomar agua durante todo el día." },
       { q: "¿Qué pasa si canto sin calentar?", a: "Por una canción tranquila, normalmente nada. El problema aparece al exigir volumen o agudos en frío: la voz compensa con tensión y se cansa antes." },
     ],
-    classes: ["canto", "tecnica-vocal"],
+    classes: ["canto"],
   },
   {
     slug: "respiracion-para-cantar",
@@ -122,7 +122,7 @@ export const GUIDES: Guide[] = [
       { q: "¿Qué es el apoyo en el canto?", a: "Es la sensación de que el torso sostiene la salida del aire. Las costillas se mantienen abiertas mientras cantas, y así la garganta no tiene que frenar el aire." },
       { q: "¿Cuánto tarda en volverse natural?", a: "Con práctica diaria corta suele empezar a salir sola en unas semanas, primero en ejercicios y después en canciones." },
     ],
-    classes: ["tecnica-vocal", "canto"],
+    classes: ["canto"],
   },
   {
     slug: "tipos-de-voz",
@@ -180,7 +180,7 @@ export const GUIDES: Guide[] = [
       { q: "¿Puede cambiar mi tipo de voz?", a: "Cambia durante la adolescencia y puede oscurecerse un poco con los años. El entrenamiento amplía el rango y la comodidad, pero no convierte a un bajo en tenor." },
       { q: "¿Qué es un contratenor?", a: "Un hombre que canta en una zona parecida a la de mezzosoprano o contralto, usando sobre todo el falsete o la voz de cabeza reforzada." },
     ],
-    classes: ["canto", "tecnica-vocal"],
+    classes: ["canto"],
   },
   {
     slug: "ejercicios-de-tecnica-vocal",
@@ -234,7 +234,7 @@ export const GUIDES: Guide[] = [
       { q: "¿Cuánto tiempo debo practicar al día?", a: "De 10 a 20 minutos para empezar. Es mejor parar con la voz fresca que terminar cansado." },
       { q: "¿Puedo practicar con gripa?", a: "Con tos o ronquera, no. Descansa, hidrátate y vuelve con ejercicios suaves cuando hablar se sienta normal." },
     ],
-    classes: ["tecnica-vocal", "canto"],
+    classes: ["canto"],
   },
 ];
 

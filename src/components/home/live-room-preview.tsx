@@ -39,7 +39,7 @@ export function LiveRoomPreview() {
             <span className="size-2 animate-pulse rounded-full bg-brand" />
             En vivo
           </span>
-          <span className="truncate text-[12px] text-muted">Técnica vocal · Grupo jueves</span>
+          <span className="truncate text-[12px] text-muted">Canto · Grupo jueves</span>
         </div>
 
         <div className="relative grid aspect-[16/10] place-items-center overflow-hidden rounded-2xl border border-line bg-[linear-gradient(160deg,#1d1d1d,#0e0e0e)]">
