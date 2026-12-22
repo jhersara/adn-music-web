@@ -5,16 +5,16 @@ import { useRef } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import { LiveRoomPreview } from "./live-room-preview";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /**
- * Portada. Entrada: el titular sube línea por línea, luego texto y botones,
- * y el aula en vivo llega un poco después. En escritorio, el aula se desplaza
- * un poco más lento que el scroll (parallax suave).
+ * Portada. Entrada: el titular sube frase por frase y luego el texto y los botones, con CSS
+ * (clase hero-rise), así todo se pinta desde el primer cuadro sin esperar el JavaScript: el titular
+ * es lo que Google mide como carga (LCP). GSAP solo trae el aula en vivo y, en escritorio, la
+ * desplaza un poco más lento que el scroll (parallax suave).
  */
 type HeroProps = { title: string; subtitle: string; ctaLabel: string; ctaHref: string; showMethod: boolean };
 
@@ -28,13 +28,14 @@ function HeroTitle({ text }: { text: string }) {
   return (
     <>
       {sentences.map((s, i) => (
-        <span key={i}>
+        <span key={i} className="hero-rise block" style={{ animationDelay: `${i * 90}ms` }}>
           {s}
-          <br />
         </span>
       ))}
-      {head && `${head} `}
-      <span className="text-brand sm:whitespace-nowrap">{tail.join("\u00a0")}</span>
+      <span className="hero-rise block" style={{ animationDelay: `${sentences.length * 90}ms` }}>
+        {head && `${head} `}
+        <span className="text-brand sm:whitespace-nowrap">{tail.join("\u00a0")}</span>
+      </span>
     </>
   );
 }
@@ -47,24 +48,10 @@ export function Hero({ title, subtitle, ctaLabel, ctaHref, showMethod }: HeroPro
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const title = root.current!.querySelector<HTMLElement>("h1")!;
-        let split: SplitText | null = null;
-
-        const run = () => {
-          split = new SplitText(title, { type: "lines", linesClass: "hero-line" });
-          const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-          tl.set("[data-hero-item]", { autoAlpha: 1 })
-            .from(split.lines, { yPercent: 60, autoAlpha: 0, duration: 0.9, stagger: 0.09 })
-            .from("[data-hero-fade]", { y: 16, autoAlpha: 0, duration: 0.7, stagger: 0.08 }, "-=0.6")
-            .from("[data-hero-room]", { y: 32, autoAlpha: 0, duration: 1 }, 0.2)
-            .add(() => split?.revert());
-        };
-
-        // Espera la fuente para que las líneas se corten donde corresponde.
-        if (document.fonts?.status === "loaded") run();
-        else document.fonts.ready.then(run);
-
-        return () => split?.revert();
+        gsap
+          .timeline({ defaults: { ease: "expo.out" } })
+          .set("[data-hero-item]", { autoAlpha: 1 })
+          .from("[data-hero-room]", { y: 32, autoAlpha: 0, duration: 1 }, 0.2);
       });
 
       mm.add("(prefers-reduced-motion: no-preference) and (min-width: 1024px)", () => {
@@ -84,13 +71,13 @@ export function Hero({ title, subtitle, ctaLabel, ctaHref, showMethod }: HeroPro
       className="container-page grid items-center gap-16 pt-10 pb-20 md:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:pb-28"
     >
       <div>
-        <h1 data-hero-item className="display text-[clamp(2.25rem,10.5vw,6rem)]">
+        <h1 className="display text-[clamp(2.25rem,10.5vw,6rem)]">
           <HeroTitle text={title} />
         </h1>
-        <p data-hero-item data-hero-fade className="mt-6 max-w-[34rem] text-lg text-muted md:text-xl">
+        <p className="hero-rise hero-soft mt-6 max-w-[34rem] text-lg text-muted md:text-xl" style={{ animationDelay: "300ms" }}>
           {subtitle}
         </p>
-        <div data-hero-item data-hero-fade className="mt-9 flex flex-col gap-3 sm:flex-row">
+        <div className="hero-rise hero-soft mt-9 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "380ms" }}>
           <Link href={ctaHref} className="btn btn-primary">
             {ctaLabel} <ArrowUpRight size={18} aria-hidden="true" />
           </Link>

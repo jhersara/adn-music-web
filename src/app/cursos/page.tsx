@@ -12,15 +12,15 @@ import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { type CatalogFilters, filterCourses, getActiveCourses, getEnabledModalities } from "@/lib/courses";
 import { getInstruments, instrumentOf } from "@/lib/instruments";
 
+const TITLE = "Cursos de música online: canto, piano y guitarra | ADN Music";
+const DESCRIPTION =
+  "Catálogo de cursos de música online en español: canto, técnica vocal, piano, guitarra, partituras y teoría. Clases en vivo, 1 a 1 o grabadas con maestros reales.";
+
 export const metadata: Metadata = {
-  title: "Cursos",
-  description: "Cursos de canto, técnica vocal, piano, guitarra, partituras y teoría: en vivo, 1 a 1 y grabados.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: alternates("/cursos"),
-  openGraph: openGraph({
-    title: "Cursos de música online | ADN Music",
-    description: "Cursos de canto, técnica vocal, piano, guitarra, partituras y teoría: en vivo, 1 a 1 y grabados.",
-    url: "/cursos",
-  }),
+  openGraph: openGraph({ title: TITLE, description: DESCRIPTION, url: "/cursos" }),
 };
 
 const pick = (v: string | string[] | undefined) => (typeof v === "string" && v.length <= 80 ? v : undefined);

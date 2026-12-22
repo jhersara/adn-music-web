@@ -8,12 +8,30 @@ import { SiteFooter } from "@/components/site-footer";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { CourseCard } from "@/components/catalog/course-card";
 import { ContactButton, Faqs, FinalCta, Formats, OtherClasses } from "@/components/landing/parts";
-import { getActiveCourses } from "@/lib/courses";
-import { LANDINGS, coursesFor, getLanding } from "@/lib/landings";
+import { type Course, formatPrice, getActiveCourses, getEnabledModalities } from "@/lib/courses";
+import { type EnabledModalities, offersOf } from "@/lib/modalities";
+import { LANDINGS, type Landing, coursesFor, getLanding } from "@/lib/landings";
 import { alternates, jsonLd, openGraph, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return LANDINGS.map((l) => ({ slug: l.slug }));
+}
+
+/**
+ * Pregunta "¿Cuánto cuestan…?" armada con los precios reales de los cursos publicados de esta área.
+ * Es lo primero que preguntan en Google y en las IA; sin cursos no se muestra (no se inventan precios).
+ */
+function priceFaq(l: Landing, courses: Course[], enabled: EnabledModalities) {
+  const parts = courses.slice(0, 4).flatMap((c) => {
+    const offers = offersOf(c, enabled);
+    const list = offers.length ? offers.map((o) => `${o.title.toLowerCase()}, ${formatPrice(o.price, c.currency).toLowerCase()}`) : [formatPrice(Number(c.price), c.currency).toLowerCase()];
+    return [`${c.title}: ${list.join("; ")}`];
+  });
+  if (!parts.length) return null;
+  return {
+    q: `¿Cuánto cuestan los ${l.coursesTitle.toLowerCase()}?`,
+    a: `Estos son los precios de hoy en ADN Music. ${parts.join(". ")}. Cada curso muestra en su página qué incluye cada modalidad, y si tienes un cupón de descuento lo aplicas al inscribirte.`,
+  };
 }
 
 export async function generateMetadata({ params }: PageProps<"/clases/[slug]">): Promise<Metadata> {
@@ -33,7 +51,10 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
   const { slug } = await params;
   const l = getLanding(slug);
   if (!l) notFound();
-  const courses = coursesFor(l, await getActiveCourses());
+  const [all, enabled] = await Promise.all([getActiveCourses(), getEnabledModalities()]);
+  const courses = coursesFor(l, all);
+  const price = priceFaq(l, courses, enabled);
+  const faqs = price ? [price, ...l.faqs] : l.faqs;
   const url = `${SITE_URL}/clases/${l.slug}`;
 
   const ld = {
@@ -49,7 +70,7 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
       },
       {
         "@type": "FAQPage",
-        mainEntity: l.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
       },
       ...(courses.length
         ? [
@@ -139,7 +160,7 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
         </section>
 
         <Formats />
-        <Faqs title={`Preguntas sobre ${l.name.toLowerCase()}.`} faqs={l.faqs} />
+        <Faqs title={`Preguntas sobre ${l.name.toLowerCase()}.`} faqs={faqs} />
         <OtherClasses current={l.slug} />
         <FinalCta topic={l.name} />
       </main>

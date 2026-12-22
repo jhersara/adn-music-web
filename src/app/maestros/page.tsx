@@ -10,15 +10,15 @@ import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { initials } from "@/lib/teachers-public";
 import { getTeacherList, type TeacherListItem } from "@/lib/teacher-profile";
 
+const TITLE = "Maestros de canto, piano y guitarra online | ADN Music";
+const DESCRIPTION =
+  "Conoce a los maestros de ADN Music: músicos que te acompañan en canto, técnica vocal, piano, guitarra y más, en clases online en vivo, 1 a 1 o grabadas.";
+
 export const metadata: Metadata = {
-  title: "Maestros",
-  description: "Conoce a los maestros de ADN Music: músicos que te acompañan en canto, técnica vocal, piano, guitarra y más.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: alternates("/maestros"),
-  openGraph: openGraph({
-    title: "Maestros | ADN Music",
-    description: "Conoce a los maestros de ADN Music: músicos que te acompañan en canto, técnica vocal, piano, guitarra y más.",
-    url: "/maestros",
-  }),
+  openGraph: openGraph({ title: TITLE, description: DESCRIPTION, url: "/maestros" }),
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

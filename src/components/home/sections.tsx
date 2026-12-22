@@ -259,7 +259,7 @@ export function TeacherSpotlight({ teacher, eyebrow }: { teacher: PublicTeacher;
     <div className="grid overflow-hidden rounded-[32px] bg-brand text-on-brand lg:grid-cols-[1fr_1.1fr]">
       <div className="relative min-h-[22rem] overflow-hidden bg-[#e65100] lg:min-h-[30rem]">
         {photo ? (
-          <Image src={photo} alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+          <Image src={photo} alt={`Foto de ${teacher.name}`} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
         ) : (
           <span aria-hidden="true" className="display absolute inset-0 grid place-items-center text-[clamp(7rem,18vw,12rem)] text-on-brand/90">
             {initials(teacher.name)}

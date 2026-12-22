@@ -56,7 +56,11 @@ export const labelFor = {
   level: (v: string) => (v === "all" ? "Todos los niveles" : (LEVELS.find((l) => l.value === v)?.label ?? v)),
 };
 
-/** Todos los cursos activos. Cacheado unos minutos; se invalida con la etiqueta "courses". */
+/**
+ * Cursos activos que se muestran en la web pública. Los de demostración (is_demo) quedan fuera:
+ * tienen precios de ejemplo y Google o las IA los tomarían como oferta real. Su página sigue
+ * abriendo con el enlace directo (sin entrar a Google). Cacheado unos minutos; etiqueta "courses".
+ */
 export async function getActiveCourses(): Promise<Course[]> {
   "use cache";
   cacheLife("minutes");
@@ -65,6 +69,7 @@ export async function getActiveCourses(): Promise<Course[]> {
     .from("courses")
     .select(FIELDS)
     .eq("status", "active")
+    .eq("is_demo", false)
     .order("featured", { ascending: false })
     .order("sort_order")
     .order("created_at", { ascending: false });

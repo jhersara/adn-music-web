@@ -4,6 +4,15 @@
  * (Ley 1480 de 2011, art. 50) y la de datos personales (Ley 1581 de 2012) exigen mostrarlos.
  */
 const v = (value: string | undefined) => value?.trim() ?? "";
+/** Solo direcciones https válidas; cualquier otra cosa se ignora. */
+const httpsUrl = (value: string | undefined) => {
+  try {
+    const url = new URL(v(value));
+    return url.protocol === "https:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+};
 
 export const BUSINESS = {
   brand: "ADN Music",
@@ -16,6 +25,13 @@ export const BUSINESS = {
   email: v(process.env.NEXT_PUBLIC_CONTACT_EMAIL),
   /** Solo dígitos con indicativo, por ejemplo 573001234567. */
   whatsapp: v(process.env.NEXT_PUBLIC_WHATSAPP).replace(/\D/g, ""),
+  /** Perfiles oficiales de la academia (dirección completa con https://). Se muestran en el pie y conectan la marca en Google. */
+  socials: [
+    { name: "Instagram", url: httpsUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL) },
+    { name: "Facebook", url: httpsUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL) },
+    { name: "YouTube", url: httpsUrl(process.env.NEXT_PUBLIC_YOUTUBE_URL) },
+    { name: "TikTok", url: httpsUrl(process.env.NEXT_PUBLIC_TIKTOK_URL) },
+  ].filter((s): s is { name: string; url: string } => Boolean(s.url)),
   /** Mientras sea distinto de "true", los cursos pagos se inscriben por WhatsApp. */
   paymentsEnabled: process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true",
 } as const;

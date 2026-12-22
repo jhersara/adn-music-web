@@ -60,7 +60,7 @@ function Vinyl({ v }: { v: TeacherView }) {
     >
       <div className="absolute inset-[30%] overflow-hidden rounded-full bg-paper">
         {v.avatar ? (
-          <Image src={v.avatar} alt="" fill sizes="128px" priority className="object-cover" />
+          <Image src={v.avatar} alt={`Foto de ${v.teacher.name}`} fill sizes="128px" priority className="object-cover" />
         ) : (
           <span className="display grid h-full place-items-center text-[clamp(2rem,7vw,3.25rem)] text-ink">{initials(v.teacher.name)}</span>
         )}

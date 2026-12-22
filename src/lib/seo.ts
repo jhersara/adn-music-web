@@ -62,7 +62,8 @@ export function jsonLd(data: unknown) {
 
 /** La academia, para el panel de información de Google. */
 export function organizationLd() {
-  const sameAs = [BUSINESS.whatsapp && `https://wa.me/${BUSINESS.whatsapp}`].filter(Boolean);
+  const sameAs = BUSINESS.socials.map((s) => s.url);
+  const contact = BUSINESS.email || BUSINESS.whatsapp;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -78,6 +79,17 @@ export function organizationLd() {
         availableLanguage: "es",
         ...(BUSINESS.email ? { email: BUSINESS.email } : {}),
         ...(sameAs.length ? { sameAs } : {}),
+        ...(contact
+          ? {
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer service",
+                availableLanguage: "es",
+                ...(BUSINESS.email ? { email: BUSINESS.email } : {}),
+                ...(BUSINESS.whatsapp ? { telephone: `+${BUSINESS.whatsapp}` } : {}),
+              },
+            }
+          : {}),
       },
       {
         "@type": "WebSite",

@@ -76,7 +76,7 @@ async function CourseList({ searchParams }: { searchParams: PageProps<"/admin/cu
       {(demos ?? 0) > 0 && (
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-brand/40 bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm">
-            <strong>Hay {demos} cursos demo</strong> para ver cómo se ve la web con varios cursos. Bórralos cuando subas los reales.
+            <strong>Hay {demos} cursos demo.</strong> No se muestran en la web pública (solo abren con su enlace directo). Bórralos cuando subas los reales.
           </p>
           <DeleteDemoCourses count={demos ?? 0} />
         </div>

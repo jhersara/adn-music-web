@@ -70,7 +70,7 @@ export async function getPublicTeacher(id: string) {
   const supabase = createPublicClient();
   const [teacher, courses, reviews] = await Promise.all([
     supabase.from("profiles").select(TEACHER_FIELDS).eq("id", id).eq("role", "teacher").eq("is_active", true).maybeSingle(),
-    supabase.from("courses").select(COURSE_FIELDS).eq("teacher_id", id).eq("status", "active").order("sort_order"),
+    supabase.from("courses").select(COURSE_FIELDS).eq("teacher_id", id).eq("status", "active").eq("is_demo", false).order("sort_order"),
     supabase
       .from("reviews")
       .select("id,stars,comment,is_official,official_author_name,created_at")

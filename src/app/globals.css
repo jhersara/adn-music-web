@@ -103,6 +103,19 @@
 /* Entrada de la portada: oculta solo si hay JS y el usuario acepta movimiento; GSAP la revela. */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-hero-item] { visibility: hidden; }
+  /*
+   * Portada: el titular, el texto y los botones suben con CSS desde el primer cuadro (no esperan
+   * al JavaScript). El titular arranca un poco visible a propósito: Chrome no cuenta como carga (LCP)
+   * lo que se pinta con opacidad 0, y entonces la página parecería más lenta para Google.
+   */
+  .hero-rise { animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .hero-soft { animation-name: hero-soft; animation-duration: 0.7s; }
+}
+@keyframes hero-rise {
+  from { opacity: 0.15; transform: translateY(0.45em); }
+}
+@keyframes hero-soft {
+  from { opacity: 0; transform: translateY(16px); }
 }
 
 /* Aula virtual (LiveKit): sus componentes toman los colores y la letra de ADN Music. */
