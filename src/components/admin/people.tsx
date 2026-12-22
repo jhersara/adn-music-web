@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Pencil, UserPlus } from "lucide-react";
+import { useState, useTransition } from "react";
+import { LoaderCircle, Pencil, Trash2, UserPlus } from "lucide-react";
 import { ActionForm, Select, Submit, TextArea, TextInput, Toggle, usePending } from "@/components/admin/form";
-import { enrollByEmail, moderateReview, setEnrollmentStatus, updateUser } from "@/lib/admin/people-actions";
-import { ENROLLMENT_STATUS, ROLE_OPTIONS } from "@/lib/admin/shared";
+import { deleteUser, enrollByEmail, getUserDeletion, moderateReview, setEnrollmentStatus, updateUser, type UserDeletion } from "@/lib/admin/people-actions";
+import { ENROLLMENT_STATUS, IDLE, ROLE_OPTIONS, type ActionState } from "@/lib/admin/shared";
+import { toast } from "@/components/toast";
 
 /** Inscribir a alguien a mano. Si `courseId` viene fijo, no muestra el selector de curso. */
 export function EnrollForm({ courseId, courses }: { courseId?: string; courses?: { id: string; title: string }[] }) {
@@ -86,14 +87,97 @@ export type AdminUser = {
   canCreateCourses?: boolean;
 };
 
+const count = (n: number, one: string, many: string) => (n > 0 ? [`${n} ${n === 1 ? one : many}`] : []);
+
+/** Muestra qué se pierde y pide escribir BORRAR. Si la cuenta tiene pagos o nómina, explica por qué no se puede. */
+export function DeleteUser({ user, info, onClose }: { user: Pick<AdminUser, "id" | "name" | "email" | "role">; info: UserDeletion; onClose: () => void }) {
+  const lost = [
+    ...count(info.enrollments, "inscripción con su avance", "inscripciones con su avance"),
+    ...count(info.subscriptions, "suscripción", "suscripciones"),
+    ...count(info.certificates, "certificado", "certificados"),
+    ...count(info.reviews, "reseña", "reseñas"),
+  ];
+  const box = "grid gap-4 rounded-xl border border-danger/40 bg-surface p-4 text-left sm:w-[26rem]";
+  if (info.blocked) {
+    return (
+      <div role="alert" className={box}>
+        <div>
+          <p className="font-bold">No se puede borrar a {user.name}</p>
+          <p className="mt-1 text-sm text-muted">{info.blocked}</p>
+          <p className="mt-1 text-sm text-muted">Para impedir que entre, usa Editar y apaga «Cuenta activa».</p>
+        </div>
+        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm justify-self-start">
+          Entendido
+        </button>
+      </div>
+    );
+  }
+  // La fila desaparece al borrar, así que el aviso sale desde aquí y no desde el formulario.
+  async function remove(prev: ActionState, fd: FormData): Promise<ActionState> {
+    const result = await deleteUser(prev, fd);
+    if (result.status !== "ok") return result;
+    toast.success(result.message);
+    onClose();
+    return IDLE;
+  }
+  return (
+    <ActionForm action={remove} className={box}>
+      {(state) => (
+        <>
+          <input type="hidden" name="id" value={user.id} />
+          <div className="min-w-0">
+            <p className="font-bold">¿Borrar la cuenta de {user.name}?</p>
+            <p className="mt-1 text-sm break-words text-muted">{user.email}. Se borran su acceso, su perfil y sus datos. No se puede deshacer.</p>
+            {lost.length > 0 && <p className="mt-1 text-sm text-muted">También se pierde: {lost.join(", ")}.</p>}
+            {info.courses > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                {info.courses === 1 ? "Su curso se conserva, pero queda sin maestro." : `Sus ${info.courses} cursos se conservan, pero quedan sin maestro.`}
+              </p>
+            )}
+          </div>
+          <TextInput name="confirm" label="Escribe BORRAR para confirmar" state={state} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          <div className="flex flex-wrap gap-2">
+            <Submit pending="Borrando…" variant="danger">
+              <Trash2 size={16} aria-hidden="true" /> Borrar cuenta
+            </Submit>
+            <button type="button" onClick={onClose} className="btn btn-ghost btn-sm">
+              Cancelar
+            </button>
+          </div>
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
 export function UserEditor({ user, isSelf }: { user: AdminUser; isSelf: boolean }) {
   const [open, setOpen] = useState(false);
+  const [deletion, setDeletion] = useState<UserDeletion | null>(null);
+  const [checking, startCheck] = useTransition();
+
+  function askDelete() {
+    startCheck(async () => {
+      const info = await getUserDeletion(user.id);
+      if ("error" in info) toast.error(info.error);
+      else setDeletion(info);
+    });
+  }
+
+  if (deletion) return <DeleteUser user={user} info={deletion} onClose={() => setDeletion(null)} />;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-paper">
-        <Pencil size={14} aria-hidden="true" /> Editar
-        <span className="sr-only">a {user.name}</span>
-      </button>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:justify-end">
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-paper">
+          <Pencil size={14} aria-hidden="true" /> Editar
+          <span className="sr-only">a {user.name}</span>
+        </button>
+        {!isSelf && (
+          <button type="button" onClick={askDelete} disabled={checking} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-danger disabled:opacity-60">
+            {checking ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />} Borrar
+            <span className="sr-only">la cuenta de {user.name}</span>
+          </button>
+        )}
+      </div>
     );
   }
   return (

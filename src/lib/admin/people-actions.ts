@@ -102,6 +102,54 @@ export async function updateUser(_: ActionState, fd: FormData): Promise<ActionSt
   return ok("Usuario actualizado.");
 }
 
+export type UserDeletion = {
+  blocked: string | null;
+  enrollments: number;
+  subscriptions: number;
+  certificates: number;
+  courses: number;
+  reviews: number;
+};
+
+/** Qué se perdería al borrar la cuenta y si algo lo impide. */
+export async function getUserDeletion(userId: string): Promise<UserDeletion | { error: string }> {
+  const admin = await adminOrNull();
+  const id = uuid.safeParse(userId);
+  if (!admin || !id.success) return { error: denied().message! };
+  const { data, error } = await admin.supabase.rpc("get_admin_user_deletion", { p_user_id: id.data });
+  if (error) return { error: dbError(error, "No se pudo revisar la cuenta. Inténtalo de nuevo.").message! };
+  return data as UserDeletion;
+}
+
+/** Borra la cuenta y sus datos. La base impide borrarse a uno mismo y a quien tenga pagos o nómina registrados. */
+export async function deleteUser(_: ActionState, fd: FormData): Promise<ActionState> {
+  const admin = await adminOrNull();
+  if (!admin) return denied();
+  const id = uuid.safeParse(fd.get("id"));
+  if (!id.success) return denied();
+  if (String(fd.get("confirm") ?? "").trim().toUpperCase() !== "BORRAR") return invalid({ confirm: ["Escribe BORRAR para confirmar."] });
+  const { data, error } = await admin.supabase.rpc("delete_admin_user", { p_user_id: id.data });
+  if (error?.code === "23503") {
+    return { status: "error", message: "Esta cuenta tiene datos ligados que no se pueden borrar. Puedes desactivarla.", at: Date.now() };
+  }
+  if (error) return dbError(error, "No se pudo borrar la cuenta. Inténtalo de nuevo.");
+
+  const { name, files } = data as { name: string; files: { bucket: string; name: string }[] };
+  const byBucket = new Map<string, string[]>();
+  for (const f of files) byBucket.set(f.bucket, [...(byBucket.get(f.bucket) ?? []), f.name]);
+  // La cuenta ya no existe: si un archivo falla, queda anotado para retirarlo a mano.
+  await Promise.all(
+    [...byBucket].map(async ([bucket, names]) => {
+      const { data: removed, error: fileErr } = await admin.supabase.storage.from(bucket).remove(names);
+      if (fileErr || removed.length < names.length) console.error("[admin] archivos sin borrar", bucket, id.data, fileErr?.message);
+    }),
+  );
+  updateTag("teachers");
+  updateTag("courses");
+  refresh();
+  return ok(`La cuenta de ${name} se borró.`);
+}
+
 /* ---------- Reseñas ---------- */
 
 export async function moderateReview(_: ActionState, fd: FormData): Promise<ActionState> {

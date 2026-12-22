@@ -127,7 +127,8 @@ export function MethodPicker({
       try {
         await loadWidget();
         new window.WidgetCheckout!({ publicKey: setup.publicKey, widgetOperation: "tokenize" }).open(({ payment_source }) => {
-          if (payment_source?.token) void finish("CARD", payment_source.token, setup);
+          // La ventana de Wompi también ofrece Nequi: se guarda el medio que la persona eligió de verdad.
+          if (payment_source?.token) void finish(payment_source.type === "NEQUI" ? "NEQUI" : "CARD", payment_source.token, setup);
           else setError("Wompi no guardó la tarjeta. Intenta de nuevo.");
         });
       } catch {

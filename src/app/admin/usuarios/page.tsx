@@ -101,7 +101,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/usuario
 export default function UsersPage(props: PageProps<"/admin/usuarios">) {
   return (
     <>
-      <PageHeader title="Usuarios" description="Estudiantes, maestros y administradores. Cambia roles, edita perfiles de maestros, da permiso para crear cursos o desactiva cuentas." />
+      <PageHeader title="Usuarios" description="Estudiantes, maestros y administradores. Cambia roles, edita perfiles de maestros, da permiso para crear cursos, desactiva o borra cuentas." />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Users searchParams={props.searchParams} />
       </Suspense>
