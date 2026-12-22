@@ -117,7 +117,7 @@ async function PanelContent({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <Link
-                          href={`/panel/cursos/${e.course.id}`}
+                          href={e.status === "paused" ? "/panel/suscripcion" : `/panel/cursos/${e.course.id}`}
                           className="display text-[1.5rem] leading-tight hover:text-brand"
                         >
                           {e.course.title}
@@ -156,6 +156,11 @@ async function PanelContent({
                         {pct}%
                       </span>
                     </div>
+                    {e.status === "paused" && (
+                      <Link href="/panel/suscripcion" className="btn btn-primary btn-sm mt-4">
+                        Reactivar mi acceso
+                      </Link>
+                    )}
                     {next && e.status === "active" && (
                       <p className="mt-3 flex items-center gap-2 text-sm text-muted">
                         <PlayCircle size={15} aria-hidden="true" /> Sigue con:{" "}

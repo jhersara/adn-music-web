@@ -52,6 +52,7 @@ export const ROLE_OPTIONS = [
 export const ENROLLMENT_STATUS = [
   { value: "active", label: "Activa" },
   { value: "completed", label: "Completada" },
+  { value: "paused", label: "En pausa" },
   { value: "cancelled", label: "Cancelada" },
 ];
 

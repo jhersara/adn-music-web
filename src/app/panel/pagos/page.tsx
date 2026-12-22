@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { money, requireUser, shortDate as day } from "@/lib/panel";
+import { longDay } from "@/lib/subscriptions";
 import { ContactWays } from "@/components/legal/contact-ways";
 
 export const metadata: Metadata = { title: "Mis pagos", robots: { index: false } };
@@ -17,6 +18,8 @@ type Invoice = {
   payment_provider: string | null;
   provider_transaction_id: string | null;
   created_at: string;
+  period_start: string | null;
+  period_end: string | null;
   course: { title: string } | null;
 };
 
@@ -32,7 +35,7 @@ async function Payments() {
   const { supabase, userId } = await requireUser("/panel/pagos");
   const { data } = await supabase
     .from("invoices")
-    .select("id,amount,subtotal_amount,discount_amount,currency,status,purchase_type,payment_provider,provider_transaction_id,created_at,course:courses(title)")
+    .select("id,amount,subtotal_amount,discount_amount,currency,status,purchase_type,payment_provider,provider_transaction_id,created_at,period_start,period_end,course:courses(title)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(200)
@@ -57,7 +60,10 @@ async function Payments() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-bold">{i.course?.title ?? (i.purchase_type === "custom_class" ? "Clase personalizada" : "Compra")}</p>
-                  <p className="mt-1 text-sm text-muted">{day(i.created_at)}</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {day(i.created_at)}
+                    {i.period_start && i.period_end && ` · Mes del ${longDay(i.period_start)} al ${longDay(i.period_end)}`}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="text-lg font-black tabular-nums">{money(i.amount, i.currency)}</p>

@@ -19,6 +19,7 @@ import {
   PanelsTopLeft,
   PlugZap,
   Receipt,
+  RefreshCw,
   Settings,
   Star,
   TicketPercent,
@@ -64,6 +65,7 @@ const ADMIN = [
     title: "Personas y dinero",
     items: [
       { href: "/admin/usuarios", label: "Usuarios", icon: Users },
+      { href: "/admin/suscripciones", label: "Suscripciones", icon: RefreshCw },
       { href: "/admin/pagos", label: "Pagos", icon: Receipt },
       {
         href: "/admin/finanzas",
@@ -103,6 +105,7 @@ const STUDENT = [
   {
     title: "Mi cuenta",
     items: [
+      { href: "/panel/suscripcion", label: "Mi suscripción", icon: RefreshCw },
       { href: "/panel/pagos", label: "Pagos", icon: Receipt },
       { href: "/panel/perfil", label: "Mi perfil", icon: UserRound },
     ],

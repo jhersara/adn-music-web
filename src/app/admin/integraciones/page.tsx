@@ -4,8 +4,9 @@ import { IntegrationForm } from "@/components/admin/integrations";
 import { RowAction } from "@/components/admin/row-action";
 import { Badge, PageHeader, PageSkeleton } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/guard";
-import { toggleIntegration } from "@/lib/admin/integration-actions";
+import { testIntegration, toggleIntegration } from "@/lib/admin/integration-actions";
 import { date } from "@/lib/admin/shared";
+import { SUPABASE_URL } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Integraciones" };
 
@@ -22,7 +23,7 @@ type Integration = {
 };
 
 const HELP: Record<string, string> = {
-  wompi: "Pasarela de pagos para Colombia (tarjetas, PSE, Nequi). Las llaves están en el panel de comercios de Wompi.",
+  wompi: "Pagos y suscripciones en Colombia (tarjetas, PSE, Nequi). Las 4 llaves están en comercios.wompi.co, en Desarrolladores. Usa todas de prueba o todas de producción.",
   stripe: "Pagos internacionales con tarjeta.",
   email: "Envío de correos (bienvenida, recordatorios, recibos). Recomendado: Resend.",
   whatsapp: "Recordatorios de clase por WhatsApp Business.",
@@ -57,6 +58,9 @@ async function Integrations() {
                   <RowAction action={toggleIntegration} fields={{ provider: i.provider, enabled: String(!i.isEnabled) }} tone={i.isEnabled ? "danger" : "brand"}>
                     {i.isEnabled ? "Desactivar" : "Activar"}
                   </RowAction>
+                  <RowAction action={testIntegration} fields={{ provider: i.provider }}>
+                    Probar conexión
+                  </RowAction>
                   {i.lastTestAt && (
                     <span className="text-muted">
                       Última prueba: {date(i.lastTestAt, true)} — {i.lastTestStatus === "success" ? "correcta" : i.lastTestStatus === "failed" ? `falló${i.lastTestMessage ? `: ${i.lastTestMessage}` : ""}` : "sin probar"}
@@ -64,7 +68,14 @@ async function Integrations() {
                   )}
                 </div>
               )}
-              <IntegrationForm provider={i.provider} fields={i.fields} masked={i.maskedConfig} enabled={i.isEnabled} />
+              {i.provider === "wompi" && (
+                <div className="rounded-xl border border-line p-4 text-sm">
+                  <p className="font-bold">URL de eventos</p>
+                  <p className="mt-1 text-muted">Cópiala en Wompi, en Desarrolladores, para que cada pago se confirme solo. Hazlo en pruebas y en producción.</p>
+                  <code className="mt-2 block font-mono text-xs break-all select-all">{SUPABASE_URL}/functions/v1/payments-webhook?provider=wompi</code>
+                </div>
+              )}
+              <IntegrationForm provider={i.provider} fields={i.fields.filter((f) => !(i.provider === "wompi" && f === "apiBaseUrl"))} masked={i.maskedConfig} enabled={i.isEnabled} />
             </div>
           </details>
         </li>

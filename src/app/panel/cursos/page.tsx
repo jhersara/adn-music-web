@@ -20,7 +20,7 @@ const STATUS: Record<string, string> = { active: "En curso", completed: "Termina
 async function Courses() {
   const { supabase } = await requireUser("/panel/cursos");
   const { data } = await supabase.rpc("get_my_enrollment_overview");
-  const list = ((data ?? []) as Overview[]).filter((e) => e.status === "active" || e.status === "completed");
+  const list = ((data ?? []) as Overview[]).filter((e) => e.status !== "cancelled");
 
   if (!list.length) {
     return (
@@ -53,7 +53,7 @@ async function Courses() {
             <p className="mt-2 text-sm text-muted">
               {s?.totalLessons ? `${s.completedLessons} de ${s.totalLessons} lecciones` : "Tu maestro está preparando las lecciones."}
             </p>
-            {next && (
+            {next && e.status !== "paused" && (
               <p className="mt-4 flex items-start gap-2 text-sm">
                 <PlayCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand" />
                 <span>
@@ -63,8 +63,8 @@ async function Courses() {
               </p>
             )}
             <div className="mt-auto flex flex-wrap gap-3 pt-6">
-              <Link href={href} className="btn btn-primary btn-sm">
-                {pct > 0 ? "Continuar" : "Empezar"} <ArrowRight size={16} aria-hidden="true" />
+              <Link href={e.status === "paused" ? "/panel/suscripcion" : href} className="btn btn-primary btn-sm">
+                {e.status === "paused" ? "Reactivar" : pct > 0 ? "Continuar" : "Empezar"} <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {e.certificate?.status === "issued" && (
                 <Link href={`/panel/certificados/${e.certificate.id}`} className="btn btn-ghost btn-sm">

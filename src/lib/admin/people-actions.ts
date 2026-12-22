@@ -51,7 +51,7 @@ export async function setEnrollmentStatus(_: ActionState, fd: FormData): Promise
   const admin = await adminOrNull();
   if (!admin) return denied();
   const id = uuid.safeParse(fd.get("id"));
-  const status = z.enum(["active", "completed", "cancelled"]).safeParse(fd.get("status"));
+  const status = z.enum(["active", "completed", "paused", "cancelled"]).safeParse(fd.get("status"));
   if (!id.success || !status.success) return denied();
   const patch: Record<string, unknown> = { status: status.data };
   if (status.data === "completed") {

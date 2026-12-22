@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { courseImage } from "@/components/catalog/course-card";
 import { OfferBuy } from "@/components/catalog/offer-buy";
+import { SubscribeForm } from "@/components/subscription/subscribe-form";
 import { Eyebrow } from "@/components/home/sections";
 import { formatPrice, getCourseBySlug, getEnabledModalities } from "@/lib/courses";
 import { getInstruments, instrumentOf, instrumentPhoto } from "@/lib/instruments";
@@ -16,6 +17,7 @@ import { buyMode, enrollHref, modalityPhotos } from "@/lib/enroll";
 import { getHomepage } from "@/lib/homepage";
 import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { createClient } from "@/lib/supabase/server";
+import { longDay, nextMonth, todayInColombia } from "@/lib/subscriptions";
 
 export const metadata: Metadata = { title: "Inscripción", robots: { index: false, follow: false } };
 
@@ -66,13 +68,17 @@ async function Checkout({ params, searchParams }: PageProps<"/cursos/[slug]/insc
   if (!userId) redirect(`/registro?next=${encodeURIComponent(here)}`);
   const email = typeof claims?.claims?.email === "string" ? claims.claims.email : null;
 
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select("status")
-    .eq("course_id", course.id)
-    .eq("student_id", userId)
-    .maybeSingle();
-  const enrolled = Boolean(enrollment && enrollment.status !== "cancelled");
+  const mode = buyMode(offer);
+  const [{ data: enrollment }, { data: subscription }, { data: group }] = await Promise.all([
+    supabase.from("enrollments").select("status").eq("course_id", course.id).eq("student_id", userId).maybeSingle(),
+    supabase.from("subscriptions").select("status").eq("course_id", course.id).eq("student_id", userId).neq("status", "cancelled").maybeSingle(),
+    supabase.from("courses").select("group_started_on").eq("id", course.id).maybeSingle(),
+  ]);
+  const paused = enrollment?.status === "paused";
+  const reserved = subscription?.status === "waiting";
+  const enrolled = Boolean(enrollment && enrollment.status !== "cancelled") || reserved;
+  // Grupo sin abrir: se aparta el cupo y no se cobra nada hoy.
+  const waiting = offer.key === "group" && !group?.group_started_on;
 
   const photos = modalityPhotos(sections.plans.cards);
   const cover = courseImage(course.image_url) ?? instrumentPhoto(instrumentOf(course, instruments)) ?? SECTION_DEFAULTS.learn.cards[0].photo;
@@ -182,18 +188,30 @@ async function Checkout({ params, searchParams }: PageProps<"/cursos/[slug]/insc
             )}
           </dl>
           <p className="mt-5 flex items-baseline justify-between gap-4 border-t border-line pt-5">
-            <span className="font-extrabold">Total</span>
+            <span className="font-extrabold">{mode.kind === "subscription" ? "Cada mes" : "Total"}</span>
             <span className="display text-[2.25rem] tabular-nums">{formatPrice(offer.price, course.currency)}</span>
           </p>
 
           <div className="mt-6">
             {enrolled ? (
               <div className="grid gap-4">
-                <p className="rounded-2xl border border-brand/40 bg-brand-soft p-4 font-bold">Ya estás inscrito en este curso.</p>
-                <Link href="/panel" className="btn btn-primary">
-                  Ir a mi panel
+                <p className="rounded-2xl border border-brand/40 bg-brand-soft p-4 font-bold">
+                  {paused ? "Tu acceso a este curso está en pausa." : reserved ? "Ya apartaste tu cupo en este curso." : "Ya estás inscrito en este curso."}
+                </p>
+                <Link href={paused || reserved ? "/panel/suscripcion" : "/panel"} className="btn btn-primary">
+                  {paused || reserved ? "Ver mi suscripción" : "Ir a mi panel"}
                 </Link>
               </div>
+            ) : mode.kind === "subscription" && offer.key !== "recorded" ? (
+              <SubscribeForm
+                key={offer.key}
+                courseId={course.id}
+                slug={course.slug}
+                modality={offer.key}
+                price={offer.price}
+                waiting={waiting}
+                nextCharge={longDay(nextMonth(todayInColombia()))}
+              />
             ) : (
               <OfferBuy
                 key={offer.key}
@@ -205,7 +223,7 @@ async function Checkout({ params, searchParams }: PageProps<"/cursos/[slug]/insc
                 price={offer.price}
                 currency={course.currency}
                 featured={false}
-                mode={buyMode(Number(course.price), offer)}
+                mode={mode}
               />
             )}
           </div>

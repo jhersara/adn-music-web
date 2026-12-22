@@ -49,7 +49,7 @@ function Alert({ children, featured }: { children: React.ReactNode; featured: bo
   );
 }
 
-function FreeButton({ p, code, label }: { p: Props; code?: string; label: string }) {
+export function FreeButton({ p, code, label }: { p: Pick<Props, "courseId" | "slug" | "modality" | "featured">; code?: string; label: string }) {
   const [state, action, pending] = useActionState(enrollFreeModality, null);
   return (
     <form action={action} className="grid gap-3">
@@ -245,5 +245,6 @@ export function OfferBuy(p: Props) {
   const m = p.mode;
   if (m.kind === "free") return <FreeButton p={p} label="Confirmar inscripción gratis" />;
   if (m.kind === "checkout") return <CheckoutButton p={p} />;
+  if (m.kind === "subscription") return null;
   return <ContactButton p={p} whatsapp={m.whatsapp} email={m.email} instagram={m.instagram} />;
 }
