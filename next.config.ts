@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
   // Direcciones de la web anterior que pueden estar guardadas en Google o en favoritos.
   async redirects() {
     return [
+      // Dominio anterior: todo adnmusic.com.co pasa al dominio nuevo con la misma ruta (308).
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "adnmusic.com.co" }],
+        destination: "https://adnmusicacademy.com/:path*",
+        permanent: true,
+      },
       { source: "/recuperar-contrasena", destination: "/recuperar", permanent: true },
       { source: "/gracias", destination: "/", permanent: true },
     ];
