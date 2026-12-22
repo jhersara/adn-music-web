@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowUpRight, BadgeCheck, MessageCircle, Quote, Star } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { SoonBadge } from "@/components/catalog/course-card";
 import { ArrowDot, Eyebrow, tiltCard } from "@/components/home/sections";
 import { Rating } from "@/components/teachers/teacher-card";
 import { alternates, openGraph } from "@/lib/seo";
@@ -235,6 +236,7 @@ async function TeacherDetail({ params }: { params: PageProps<"/maestros/[slug]">
                   <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(7_7_7/0.1)_20%,rgb(7_7_7/0.95)_100%)]" />
                   <span className="absolute top-4 left-4 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-bold backdrop-blur">{c.instrument}</span>
                   <div className="absolute inset-x-0 bottom-0 p-6">
+                    {!c.course.enrollment_open && <SoonBadge className="mb-4" />}
                     <h3 className="display text-[1.85rem] leading-[0.95]">{c.course.title}</h3>
                     <p className="mt-2 text-sm text-paper/75">{c.modalities.join(" · ") || c.level}</p>
                     <div className="mt-5 flex items-center justify-between gap-4 font-extrabold">
