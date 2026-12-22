@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Brand } from "./brand";
 import { setSmoothScrollPaused } from "./motion/smooth-scroll";
-import { browserClient } from "@/lib/supabase/browser";
 
 const links = [
   { href: "/cursos", label: "Cursos" },
@@ -13,17 +12,22 @@ const links = [
   { href: "/maestros", label: "Maestros" },
 ];
 
+/** Cookie de sesión de Supabase (`sb-<proyecto>-auth-token`, a veces partida en `.0`, `.1`…). */
+const SESSION_COOKIE = /(?:^|;\s*)sb-[^=;]+-auth-token(?:\.\d+)?=/;
+
 /**
- * ¿Hay sesión? Se lee en el navegador (de las cookies, sin ir al servidor) para que las páginas
- * públicas sigan saliendo de la caché. Mientras se averigua, se muestran los botones de visitante.
+ * ¿Hay sesión? Se mira solo si existe la cookie, sin cargar el cliente de Supabase: así las
+ * páginas públicas pesan menos y no se rompen en navegadores sin WebSocket (como los de los
+ * buscadores). Mientras se averigua, se muestran los botones de visitante. Si la sesión ya venció,
+ * /panel manda a iniciar sesión.
  */
 function useSignedIn() {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
-    const supabase = browserClient();
-    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
-    return () => data.subscription.unsubscribe();
+    const check = () => setSignedIn(SESSION_COOKIE.test(document.cookie));
+    check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
   }, []);
   return signedIn;
 }
