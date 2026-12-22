@@ -3,17 +3,21 @@ import Link from "next/link";
 import { ArrowUpRight, MessageCircle, PlayCircle, Plus, Radio, UserPlus, UserRound } from "lucide-react";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { ArrowDot, tiltCard } from "@/components/home/sections";
-import { whatsappLink } from "@/lib/business";
+import { contactLink } from "@/lib/business";
 import { LANDINGS } from "@/lib/landings";
+import type { LandingDetail } from "@/lib/landing-details";
+import { type Course, formatPrice } from "@/lib/courses";
+import { type EnabledModalities, offersOf } from "@/lib/modalities";
+import { GUIDES } from "@/lib/guides";
 
 const reveal = { distance: 28, duration: 0.8, ease: "expo.out", threshold: 0.15 } as const;
 
-/** Botón de contacto: WhatsApp si está configurado; si no, crear la cuenta. */
+/** Botón de contacto: WhatsApp, correo o Instagram (lo que esté configurado); si no hay ninguno, crear la cuenta. */
 export function ContactButton({ topic, className = "btn btn-ghost" }: { topic: string; className?: string }) {
-  const wa = whatsappLink(`Hola, quiero información sobre las clases de ${topic.toLowerCase()} de ADN Music.`);
-  return wa ? (
-    <a href={wa} target="_blank" rel="noopener noreferrer" className={className}>
-      <MessageCircle size={18} aria-hidden="true" /> Escríbenos por WhatsApp
+  const contact = contactLink(`Hola, quiero información sobre las clases de ${topic.toLowerCase()} de ADN Music.`);
+  return contact ? (
+    <a href={contact.href} target="_blank" rel="noopener noreferrer" className={className}>
+      <MessageCircle size={18} aria-hidden="true" /> {contact.label}
     </a>
   ) : (
     <Link href="/registro" className={className}>
@@ -114,6 +118,105 @@ export function FinalCta({ topic }: { topic: string }) {
           </Link>
         </div>
       </AnimatedContent>
+    </section>
+  );
+}
+
+/** Texto de fondo de una clase: título a la izquierda y lectura cómoda a la derecha. */
+export function Details({ sections }: { sections: LandingDetail[] }) {
+  return (
+    <section className="border-y border-line bg-ink-soft">
+      <div className="container-page divide-y divide-line">
+        {sections.map((s) => (
+          <div key={s.title} className="grid gap-6 py-14 md:py-20 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+            <h2 className="display text-[clamp(1.75rem,4vw,2.75rem)]">{s.title}</h2>
+            <div className="max-w-2xl space-y-4 text-lg text-muted">
+              {s.body.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              {s.list && (
+                <ul className="list-disc space-y-2 pl-5 marker:text-brand">
+                  {s.list.map((i) => (
+                    <li key={i}>{i}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Comparación de clase grupal y 1 a 1. El precio sale de los cursos publicados de esa área;
+ * si no hay ninguno, invita a preguntar (no se inventan precios).
+ */
+export function CompareFormats({ courses, enabled }: { courses: Course[]; enabled: EnabledModalities }) {
+  const price = (key: "group" | "private") => {
+    const list = courses.flatMap((c) => offersOf(c, enabled).filter((o) => o.key === key).map((o) => ({ value: o.price, currency: c.currency })));
+    if (!list.length) return "Pregúntanos";
+    const min = list.reduce((a, b) => (b.value < a.value ? b : a));
+    return `${list.some((o) => o.value !== min.value) ? "Desde " : ""}${formatPrice(min.value, min.currency)}`;
+  };
+  const rows: [string, string, string][] = [
+    ["Quiénes están", "Tu maestro y otros estudiantes de tu nivel", "Tu maestro y tú"],
+    ["Horario", "El publicado en cada curso", "El que acuerdes con tu maestro"],
+    ["Corrección", "Por turnos, y aprendes de lo que le corrigen a otros", "Toda la clase es sobre tu avance"],
+    ["Te conviene si", "Quieres constancia, compañía y perder la pena", "Tienes una meta puntual o un horario difícil"],
+    ["Precio", price("group"), price("private")],
+  ];
+  const cols = [...(enabled.group ? [{ i: 1, name: "En vivo grupal" }] : []), ...(enabled.private ? [{ i: 2, name: "1 a 1" }] : [])];
+  if (!cols.length) return <Formats />;
+  return (
+    <section className="container-page py-20 md:py-28" aria-labelledby="t-comparar">
+      <h2 id="t-comparar" className="display text-[clamp(2rem,5vw,3.5rem)]">{cols.length > 1 ? "Grupal o 1 a 1: cuál elegir." : "Cómo son las clases."}</h2>
+      <div role="region" aria-labelledby="t-comparar" tabIndex={0} className="mt-10 overflow-x-auto rounded-3xl border border-line">
+        <table className="w-full min-w-[34rem] text-left">
+          <thead className="bg-surface">
+            <tr>
+              <td className="p-5" />
+              {cols.map((c) => (
+                <th key={c.name} scope="col" className="p-5 text-lg font-black">{c.name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((r) => (
+              <tr key={r[0]} className="align-top">
+                <th scope="row" className="p-5 font-bold">{r[0]}</th>
+                {cols.map((c) => (
+                  <td key={c.name} className="p-5 text-muted">{r[c.i]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** Guías gratuitas relacionadas con la clase. */
+export function GuideLinks({ slugs, title = "Guías para practicar en casa." }: { slugs: string[]; title?: string }) {
+  const list = GUIDES.filter((g) => slugs.includes(g.slug));
+  if (!list.length) return null;
+  return (
+    <section className="container-page pb-20 md:pb-28" aria-labelledby="t-guias">
+      <h2 id="t-guias" className="display text-[clamp(2rem,5vw,3.5rem)]">{title}</h2>
+      <ul className="mt-10 border-t border-line">
+        {list.map((g) => (
+          <li key={g.slug} className="border-b border-line">
+            <Link href={`/guias/${g.slug}`} className="group flex items-center justify-between gap-6 py-6 hover:text-brand">
+              <span className="text-lg font-extrabold md:text-xl">{g.title}</span>
+              <span className="flex shrink-0 items-center gap-3 text-sm text-muted">
+                {g.minutes} min <ArrowUpRight size={20} aria-hidden="true" className="text-brand" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

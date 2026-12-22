@@ -4,6 +4,7 @@ import { getActiveCourses } from "@/lib/courses";
 import { getPublicTeachers } from "@/lib/teachers-public";
 import { SITE_URL } from "@/lib/seo";
 import { LANDINGS } from "@/lib/landings";
+import { GUIDES, GUIDES_UPDATED } from "@/lib/guides";
 
 /** Mapa del sitio para Google: páginas públicas, cada curso activo y cada maestro. Se rehace cada hora. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -27,6 +28,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/maestros", 0.7, "weekly"),
     ...teachers.map((t) => page(`/maestros/${t.slug}`, 0.6, "monthly")),
     page("/programas/esposas-de-pastores", 0.7, "monthly"),
+    ...["/guias", ...GUIDES.map((g) => `/guias/${g.slug}`), "/glosario"].map((path) => ({
+      ...page(path, 0.6, "monthly"),
+      lastModified: new Date(GUIDES_UPDATED),
+    })),
     page("/privacidad", 0.2, "yearly"),
     page("/terminos", 0.2, "yearly"),
   ];

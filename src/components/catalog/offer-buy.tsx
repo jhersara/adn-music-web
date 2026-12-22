@@ -131,10 +131,11 @@ function CouponInput({ id, name, featured, defaultValue }: { id: string; name: s
   );
 }
 
-/** Inscripción por WhatsApp o correo, con cupón opcional que se revisa en la base antes de mostrar el total. */
-function ContactButton({ p, whatsapp, email }: { p: Props; whatsapp: string | null; email: string | null }) {
+/** Inscripción por WhatsApp, correo o Instagram, con cupón opcional que se revisa en la base antes de mostrar el total. */
+function ContactButton({ p, whatsapp, email, instagram }: { p: Props; whatsapp: string | null; email: string | null; instagram: string | null }) {
   const [coupon, action, pending] = useActionState(applyCoupon, null);
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const id = useId();
   const applied = coupon?.ok ? coupon : null;
 
@@ -197,6 +198,23 @@ function ContactButton({ p, whatsapp, email }: { p: Props; whatsapp: string | nu
         <a href={target} target="_blank" rel="noopener noreferrer" className={ctaClass}>
           <Cta label={whatsapp ? "Inscribirme por WhatsApp" : "Inscribirme por correo"} featured={p.featured} />
         </a>
+      ) : instagram ? (
+        // Instagram no deja escribir el mensaje por la persona: se copia y se muestra para pegarlo en el chat.
+        <>
+          <a
+            href={instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={ctaClass}
+            onClick={() => navigator.clipboard?.writeText(text).then(() => setCopied(true), () => {})}
+          >
+            <Cta label="Inscribirme por Instagram" featured={p.featured} />
+          </a>
+          <div className={`rounded-xl border p-3 text-sm ${p.featured ? "border-ink/25" : "border-line text-muted"}`}>
+            <p aria-live="polite" className="font-bold">{copied ? "Mensaje copiado: pégalo en el chat." : "Envíanos este mensaje:"}</p>
+            <p className="mt-1 select-all">{text}</p>
+          </div>
+        </>
       ) : (
         <p className={`rounded-xl border p-3 text-center text-sm ${p.featured ? "border-ink/25" : "border-line text-muted"}`}>Las inscripciones abren muy pronto.</p>
       )}
@@ -227,5 +245,5 @@ export function OfferBuy(p: Props) {
   const m = p.mode;
   if (m.kind === "free") return <FreeButton p={p} label="Confirmar inscripción gratis" />;
   if (m.kind === "checkout") return <CheckoutButton p={p} />;
-  return <ContactButton p={p} whatsapp={m.whatsapp} email={m.email} />;
+  return <ContactButton p={p} whatsapp={m.whatsapp} email={m.email} instagram={m.instagram} />;
 }

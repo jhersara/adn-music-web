@@ -39,7 +39,9 @@ export function SiteFooter() {
       <div className="container-page flex flex-col gap-6 text-[13px] text-muted md:flex-row md:items-center md:justify-between">
         <Brand />
         <p>Academia de música online con maestros reales.</p>
-        <nav aria-label="Enlaces legales" className="flex gap-6">
+        <nav aria-label="Más enlaces" className="flex flex-wrap gap-x-6 gap-y-2">
+          <Link href="/guias" className="hover:text-paper">Guías</Link>
+          <Link href="/glosario" className="hover:text-paper">Glosario</Link>
           <Link href="/privacidad" className="hover:text-paper">Privacidad</Link>
           <Link href="/terminos" className="hover:text-paper">Términos</Link>
         </nav>

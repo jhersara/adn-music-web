@@ -5,7 +5,7 @@ import { SECTION_DEFAULTS } from "@/lib/home-sections";
 import { getInstruments, instrumentOf, instrumentPhoto } from "@/lib/instruments";
 import { MODALITIES, type ModalityKey, offersOf } from "@/lib/modalities";
 import { getPublicTeacher, getPublicTeachers, type PublicReview, type PublicTeacher } from "@/lib/teachers-public";
-import { BUSINESS, whatsappLink } from "@/lib/business";
+import { contactLink } from "@/lib/business";
 
 export type TeacherCourse = {
   course: Course;
@@ -67,8 +67,7 @@ export async function getTeacherProfile(id: string): Promise<TeacherView | null>
 
   const privateCourse = courses.find((c) => offersOf(c.course, enabled).some((o) => o.key === "private")) ?? null;
   const privateHref =
-    whatsappLink(`Hola, quiero una clase 1 a 1 con ${teacher.name}. Me interesa trabajar: `) ??
-    (BUSINESS.email ? `mailto:${BUSINESS.email}?subject=${encodeURIComponent(`Clase 1 a 1 con ${teacher.name}`)}` : null);
+    contactLink(`Hola, quiero una clase 1 a 1 con ${teacher.name}. Me interesa trabajar: `, `Clase 1 a 1 con ${teacher.name}`)?.href ?? null;
 
   return { teacher, courses, reviews, teaches, modalities, hero, avatar: courseImage(teacher.avatar_url), privateHref, privateCourse };
 }

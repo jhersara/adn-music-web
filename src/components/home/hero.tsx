@@ -71,8 +71,11 @@ export function Hero({ title, subtitle, ctaLabel, ctaHref, showMethod }: HeroPro
       className="container-page grid items-center gap-16 pt-10 pb-20 md:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:pb-28"
     >
       <div>
-        <h1 className="display text-[clamp(2.25rem,10.5vw,6rem)]">
-          <HeroTitle text={title} />
+        <h1>
+          <span className="hero-rise hero-soft mb-5 block text-xs font-extrabold tracking-[0.16em] text-brand uppercase">Academia de música online</span>{" "}
+          <span className="display block text-[clamp(2.25rem,10.5vw,6rem)]">
+            <HeroTitle text={title} />
+          </span>
         </h1>
         <p className="hero-rise hero-soft mt-6 max-w-[34rem] text-lg text-muted md:text-xl" style={{ animationDelay: "300ms" }}>
           {subtitle}

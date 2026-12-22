@@ -1,4 +1,4 @@
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, INSTAGRAM_CHAT } from "@/lib/business";
 import type { ModalityKey, Offer } from "@/lib/modalities";
 import { type PlanMode, SECTION_DEFAULTS } from "@/lib/home-sections";
 
@@ -6,7 +6,7 @@ import { type PlanMode, SECTION_DEFAULTS } from "@/lib/home-sections";
 export type BuyMode =
   | { kind: "free" }
   | { kind: "checkout" }
-  | { kind: "contact"; whatsapp: string | null; email: string | null };
+  | { kind: "contact"; whatsapp: string | null; email: string | null; instagram: string | null };
 
 /** Página de pago de una modalidad. Es también el destino al volver de crear la cuenta o iniciar sesión. */
 export const enrollHref = (slug: string, modality: ModalityKey) => `/cursos/${slug}/inscripcion?modalidad=${modality}`;
@@ -15,7 +15,7 @@ export function buyMode(coursePrice: number, offer: Offer): BuyMode {
   if (offer.price === 0) return { kind: "free" };
   // El pago en línea (Wompi) cobra el precio base del curso; para otra modalidad, la inscripción sigue por WhatsApp.
   if (BUSINESS.paymentsEnabled && offer.price === coursePrice) return { kind: "checkout" };
-  return { kind: "contact", whatsapp: BUSINESS.whatsapp || null, email: BUSINESS.email || null };
+  return { kind: "contact", whatsapp: BUSINESS.whatsapp || null, email: BUSINESS.email || null, instagram: INSTAGRAM_CHAT?.href ?? null };
 }
 
 /** Fotos de cada modalidad: las de las tarjetas "Aprende a tu manera" del inicio (se cambian en Sitio web). */

@@ -1,3 +1,4 @@
+import { GUIDES } from "@/lib/guides";
 import { cacheLife, cacheTag } from "next/cache";
 import { getActiveCourses } from "@/lib/courses";
 import { getPublicTeachers } from "@/lib/teachers-public";
@@ -55,6 +56,11 @@ async function llmsText() {
         `- [${line(t.name)}](${SITE_URL}/maestros/${t.slug}): ${line(t.specialty) || "Maestro de música"}`,
     ),
     "",
+    "## Guías gratuitas",
+    "",
+    ...GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guias/${g.slug}): ${line(g.metaDescription)}`),
+    `- [Glosario musical](${SITE_URL}/glosario): términos de teoría, lectura y técnica vocal explicados en español.`,
+    "",
     "## Programas",
     "",
     `- [Programa para esposas de pastores](${SITE_URL}/programas/esposas-de-pastores): formación musical con propósito: voz, lectura musical y confianza para servir.`,
@@ -68,6 +74,7 @@ async function llmsText() {
       ? [`- WhatsApp: https://wa.me/${BUSINESS.whatsapp}`]
       : []),
     ...(BUSINESS.email ? [`- Correo: ${BUSINESS.email}`] : []),
+    ...BUSINESS.socials.map((s) => `- ${s.name}: ${s.url}`),
     `- [Política de privacidad](${SITE_URL}/privacidad)`,
     `- [Términos y condiciones](${SITE_URL}/terminos)`,
     "",

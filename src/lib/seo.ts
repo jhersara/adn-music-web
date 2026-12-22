@@ -47,13 +47,14 @@ const SPANISH_SPEAKING = [
   "Cuba", "España", "Estados Unidos",
 ];
 
-/** Imagen que aparece al compartir un enlace en WhatsApp, Facebook o X (public/og.png). */
-const SHARE_IMAGE = {
-  url: "/og.png",
-  width: 1200,
-  height: 630,
-  alt: "ADN Music, academia de música online: Encuentra tu voz. Haz música a tu manera.",
-};
+/**
+ * Imagen que aparece al compartir un enlace en WhatsApp, Facebook o X (public/share/<nombre>.jpg, 1200×630).
+ * WhatsApp guarda la imagen por su dirección: si cambias el diseño, cambia también el nombre del archivo.
+ */
+export function shareImage(name: string, alt: string) {
+  return { url: `/share/${name}.jpg`, width: 1200, height: 630, type: "image/jpeg", alt };
+}
+const SHARE_IMAGE = shareImage("inicio", "ADN Music, academia de música online: Encuentra tu voz. Haz música a tu manera.");
 
 /** Escapa el JSON para meterlo dentro de <script> sin que un texto pueda cerrarlo. */
 export function jsonLd(data: unknown) {
@@ -71,8 +72,10 @@ export function organizationLd() {
         "@type": "EducationalOrganization",
         "@id": `${SITE_URL}/#organizacion`,
         name: "ADN Music",
+        alternateName: "ADN Music Academy",
         url: SITE_URL,
-        logo: `${SITE_URL}/icon-512.png`,
+        logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
+        image: `${SITE_URL}/share/inicio.jpg`,
         description:
           "Academia de música online en español: canto, técnica vocal, partituras e instrumentos con maestros reales, en vivo, 1 a 1 y cursos grabados, para estudiantes de cualquier país.",
         areaServed: SPANISH_SPEAKING.map((name) => ({ "@type": "Country", name })),

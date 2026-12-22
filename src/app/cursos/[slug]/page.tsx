@@ -267,7 +267,7 @@ async function Enrollment({ course, offers, photos }: { course: Course; offers: 
         )}
         {viewer.userId && !viewer.enrolled && offers.some((o) => o.price > 0) && !BUSINESS.paymentsEnabled && (
           <p className="max-w-2xl text-sm text-muted">
-            Para las opciones con precio te respondemos por WhatsApp con los medios de pago (transferencia o Nequi) y activamos tu curso en cuanto lo confirmemos.
+            Para las opciones con precio nos escribes, te respondemos con los medios de pago (transferencia o Nequi) y activamos tu curso en cuanto lo confirmemos.
           </p>
         )}
       </div>

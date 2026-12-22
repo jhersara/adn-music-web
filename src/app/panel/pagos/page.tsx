@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { money, requireUser, shortDate as day } from "@/lib/panel";
-import { BUSINESS } from "@/lib/business";
+import { ContactWays } from "@/components/legal/contact-ways";
 
 export const metadata: Metadata = { title: "Mis pagos", robots: { index: false } };
 
@@ -85,7 +85,7 @@ async function Payments() {
         })}
       </ul>
       <p className="mt-8 max-w-3xl text-sm text-muted">
-        ¿Un pago no aparece o tienes un problema con un cobro? Escríbenos{BUSINESS.email ? ` a ${BUSINESS.email}` : ""}. Conoce tus derechos de retracto y
+        ¿Un pago no aparece o tienes un problema con un cobro? Escríbenos <ContactWays />. Conoce tus derechos de retracto y
         reversión en los <Link href="/terminos#retracto" className="font-bold text-paper hover:text-brand">Términos y condiciones</Link>.
       </p>
     </>

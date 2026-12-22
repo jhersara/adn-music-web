@@ -5,9 +5,10 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { ArrowDot, tiltCard } from "@/components/home/sections";
-import { Faqs, FinalCta, Formats } from "@/components/landing/parts";
+import { Faqs, FinalCta, Formats, GuideLinks } from "@/components/landing/parts";
+import { GUIDES } from "@/lib/guides";
 import { HUB_FAQS, LANDINGS } from "@/lib/landings";
-import { alternates, jsonLd, openGraph, SITE_URL } from "@/lib/seo";
+import { alternates, jsonLd, openGraph, shareImage, SITE_URL } from "@/lib/seo";
 
 const TITLE = "Clases de música online · Academia virtual de música | ADN Music";
 const DESCRIPTION =
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: alternates("/clases"),
-  openGraph: openGraph({ title: TITLE, description: DESCRIPTION, url: "/clases" }),
+  openGraph: openGraph({ title: TITLE, description: DESCRIPTION, url: "/clases", images: [shareImage("clases", "Clases de música online en ADN Music")] }),
 };
 
 const TILT = [-3, 2.5, -1.5, 3, -2.5, 1.5, -2];
@@ -85,6 +86,7 @@ export default function ClassesHub() {
 
         <Formats />
         <Faqs title="Preguntas frecuentes." faqs={HUB_FAQS} />
+        <GuideLinks slugs={GUIDES.map((g) => g.slug)} />
         <FinalCta topic="música" />
       </main>
       <SiteFooter />

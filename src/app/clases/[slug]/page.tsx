@@ -7,11 +7,12 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { CourseCard } from "@/components/catalog/course-card";
-import { ContactButton, Faqs, FinalCta, Formats, OtherClasses } from "@/components/landing/parts";
+import { CompareFormats, ContactButton, Details, Faqs, FinalCta, Formats, GuideLinks, OtherClasses } from "@/components/landing/parts";
 import { type Course, formatPrice, getActiveCourses, getEnabledModalities } from "@/lib/courses";
 import { type EnabledModalities, offersOf } from "@/lib/modalities";
 import { LANDINGS, type Landing, coursesFor, getLanding } from "@/lib/landings";
-import { alternates, jsonLd, openGraph, SITE_URL } from "@/lib/seo";
+import { LANDING_DETAILS } from "@/lib/landing-details";
+import { alternates, jsonLd, openGraph, shareImage, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return LANDINGS.map((l) => ({ slug: l.slug }));
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: PageProps<"/clases/[slug]">):
     title: { absolute: l.metaTitle },
     description: l.metaDescription,
     alternates: alternates(url),
-    openGraph: openGraph({ title: l.metaTitle, description: l.metaDescription, url, images: [{ url: l.photo, alt: l.eyebrow }] }),
+    openGraph: openGraph({ title: l.metaTitle, description: l.metaDescription, url, images: [shareImage(l.slug, `${l.eyebrow} en ADN Music`)] }),
   };
 }
 
@@ -54,7 +55,8 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
   const [all, enabled] = await Promise.all([getActiveCourses(), getEnabledModalities()]);
   const courses = coursesFor(l, all);
   const price = priceFaq(l, courses, enabled);
-  const faqs = price ? [price, ...l.faqs] : l.faqs;
+  const details = LANDING_DETAILS[l.slug];
+  const faqs = [...(price ? [price] : []), ...l.faqs, ...(details?.faqs ?? [])];
   const url = `${SITE_URL}/clases/${l.slug}`;
 
   const ld = {
@@ -77,7 +79,18 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
             {
               "@type": "ItemList",
               name: l.coursesTitle,
-              itemListElement: courses.map((c, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/cursos/${c.slug}`, name: c.title })),
+              itemListElement: courses.map((c, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                item: {
+                  "@type": "Course",
+                  url: `${SITE_URL}/cursos/${c.slug}`,
+                  name: c.title,
+                  description: c.short_description || l.metaDescription,
+                  inLanguage: "es",
+                  provider: { "@type": "EducationalOrganization", "@id": `${SITE_URL}/#organizacion`, name: "ADN Music", url: SITE_URL },
+                },
+              })),
             },
           ]
         : []),
@@ -99,7 +112,7 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
               <ChevronRight size={14} aria-hidden="true" />
               <span className="text-paper">{l.name}</span>
             </nav>
-            <p className="mt-8 text-xs font-extrabold tracking-[0.16em] text-brand uppercase">{l.eyebrow}</p>
+            <p className="mt-8 text-xs font-extrabold tracking-[0.16em] text-brand uppercase">{l.hook ?? l.eyebrow}</p>
             <h1 className="display mt-4 text-[clamp(2.6rem,7.5vw,5.5rem)]">{l.h1}</h1>
             <p className="mt-6 max-w-xl text-lg text-muted">{l.intro}</p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -114,7 +127,7 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
               <Image src={l.photo} alt={l.eyebrow} fill priority sizes="(min-width: 1024px) 416px, 90vw" className="object-cover" />
               <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgb(7_7_7/0.85)_100%)]" />
               <p className="absolute inset-x-0 bottom-0 flex flex-wrap gap-2 p-6 text-xs font-bold">
-                {["En vivo", "1 a 1", "Grabado"].map((t) => (
+                {["En vivo", ...(enabled.private ? ["1 a 1"] : []), ...(enabled.recorded ? ["Grabado"] : [])].map((t) => (
                   <span key={t} className="rounded-full bg-ink/80 px-3 py-1.5 backdrop-blur">{t}</span>
                 ))}
               </p>
@@ -131,7 +144,7 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
               {l.learn.map((item, i) => (
                 <li key={item.title} className={`flex flex-col rounded-3xl border p-7 ${i === 3 ? "border-brand bg-brand text-on-brand" : "border-line bg-surface"}`}>
                   <span className="text-sm font-black tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                  <h3 className="display mt-10 text-[1.6rem]">{item.title}</h3>
+                  <h3 className="display mt-10 text-[1.6rem] break-words hyphens-auto lg:text-[1.3rem]">{item.title}</h3>
                   <p className={`mt-3 text-[15px] ${i === 3 ? "text-on-brand/80" : "text-muted"}`}>{item.body}</p>
                 </li>
               ))}
@@ -159,7 +172,9 @@ export default async function LandingPage({ params }: PageProps<"/clases/[slug]"
           )}
         </section>
 
-        <Formats />
+        {details && <Details sections={details.sections} />}
+        {details ? <CompareFormats courses={courses} enabled={enabled} /> : <Formats />}
+        {details && <GuideLinks slugs={details.guides} />}
         <Faqs title={`Preguntas sobre ${l.name.toLowerCase()}.`} faqs={faqs} />
         <OtherClasses current={l.slug} />
         <FinalCta topic={l.name} />

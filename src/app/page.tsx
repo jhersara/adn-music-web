@@ -10,7 +10,7 @@ import { getActiveCourses } from "@/lib/courses";
 import { getHomepage, safeHref } from "@/lib/homepage";
 import { TeacherCard } from "@/components/teachers/teacher-card";
 import { FeaturedCourses, LearnCarousel, PlansCarousel, ProgramsShowcase, TeacherSpotlight } from "@/components/home/sections";
-import { whatsappLink } from "@/lib/business";
+import { BUSINESS, contactLink } from "@/lib/business";
 import { getPublicTeachers } from "@/lib/teachers-public";
 import { alternates, jsonLd, openGraph, organizationLd } from "@/lib/seo";
 
@@ -52,7 +52,9 @@ const reveal = { distance: 24, duration: 0.7, ease: "expo.out", threshold: 0.15 
 
 const steps = [
   { title: "Elige tu curso", body: "Explora el catálogo por instrumento, nivel y formato." },
-  { title: "Crea tu cuenta y paga", body: "Con PSE, Nequi, tarjeta o botón Bancolombia, sin salir de ADN Music." },
+  BUSINESS.paymentsEnabled
+    ? { title: "Crea tu cuenta y paga", body: "Con PSE, Nequi, tarjeta o botón Bancolombia, sin salir de ADN Music." }
+    : { title: "Crea tu cuenta e inscríbete", body: "Escoge la modalidad y te confirmamos el cupo y los medios de pago." },
   { title: "Entra a clase", body: "Tu aula en vivo y tus lecciones te esperan en tu panel." },
 ];
 
@@ -71,7 +73,7 @@ export default async function HomePage() {
   const highlighted = courses.filter((c) => c.featured);
   const featured = home.show_featured_courses ? (highlighted.length ? highlighted : courses).slice(0, 3) : [];
   const [spotlight, ...otherTeachers] = teachers;
-  const oneOnOne = whatsappLink("Hola, quiero información sobre las clases 1 a 1 de ADN Music.") ?? "/cursos";
+  const oneOnOne = contactLink("Hola, quiero información sobre las clases 1 a 1 de ADN Music.")?.href ?? "/cursos";
   const notice = home.show_announcement_bar ? announcements[0] : undefined;
 
   return (

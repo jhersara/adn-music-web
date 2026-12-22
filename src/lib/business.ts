@@ -36,12 +36,30 @@ export const BUSINESS = {
   paymentsEnabled: process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true",
 } as const;
 
-/** Muestra el dato o un aviso visible de que falta, para no publicar páginas legales incompletas sin notarlo. */
-export const orPending = (value: string, label: string) => value || `[${label} por completar]`;
-
 export function whatsappLink(text: string) {
   if (!BUSINESS.whatsapp) return null;
   return `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`;
+}
+
+/** Chat directo del Instagram de la academia (https://ig.me/m/<usuario>), o null si no está configurado. */
+export const INSTAGRAM_CHAT = (() => {
+  const url = BUSINESS.socials.find((s) => s.name === "Instagram")?.url;
+  const user = url && new URL(url).pathname.split("/").filter(Boolean)[0];
+  return user && /^[\w.]{1,30}$/.test(user) ? { user, href: `https://ig.me/m/${user}` } : null;
+})();
+
+/** Cómo escribirle a la academia: WhatsApp, correo o Instagram, lo primero que esté configurado. */
+export function contactLink(text: string, subject = "Información de ADN Music") {
+  const whatsapp = whatsappLink(text);
+  if (whatsapp) return { kind: "whatsapp" as const, label: "Escríbenos por WhatsApp", href: whatsapp };
+  if (BUSINESS.email)
+    return {
+      kind: "email" as const,
+      label: "Escríbenos por correo",
+      href: `mailto:${BUSINESS.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`,
+    };
+  if (INSTAGRAM_CHAT) return { kind: "instagram" as const, label: "Escríbenos por Instagram", href: INSTAGRAM_CHAT.href };
+  return null;
 }
 
 /** Fecha de la última actualización de los documentos legales. Cámbiala cada vez que los edites. */

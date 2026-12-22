@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDoc, type LegalSection } from "@/components/legal/legal-doc";
-import { BUSINESS, orPending } from "@/lib/business";
+import { BUSINESS } from "@/lib/business";
+import { ContactWays } from "@/components/legal/contact-ways";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -9,12 +10,7 @@ export const metadata: Metadata = {
 };
 
 const b = BUSINESS;
-const contact = (
-  <>
-    al correo <strong>{orPending(b.email, "correo de contacto")}</strong>
-    {b.whatsapp ? <> o por WhatsApp al <strong>+{b.whatsapp}</strong></> : null}
-  </>
-);
+const contact = <ContactWays />;
 
 const sections: LegalSection[] = [
   {
@@ -24,11 +20,10 @@ const sections: LegalSection[] = [
       <>
         <p>El responsable de tus datos personales es:</p>
         <ul>
-          <li><strong>Nombre:</strong> {orPending(b.holder, "nombre del titular")} (ADN Music)</li>
-          <li><strong>Identificación:</strong> {orPending(b.holderId, "cédula o NIT")}</li>
-          <li><strong>Dirección:</strong> {orPending(b.address, "dirección")}, {orPending(b.city, "ciudad")}, Colombia</li>
-          <li><strong>Correo:</strong> {orPending(b.email, "correo de contacto")}</li>
-          {b.whatsapp && <li><strong>WhatsApp:</strong> +{b.whatsapp}</li>}
+          <li><strong>Nombre:</strong> {b.holder ? `${b.holder} (ADN Music)` : "ADN Music, academia de música en línea"}</li>
+          {b.holderId && <li><strong>Identificación:</strong> {b.holderId}</li>}
+          <li><strong>Domicilio:</strong> {[b.address, b.city, "Colombia"].filter(Boolean).join(", ")}</li>
+          <li><strong>Contacto:</strong> <ContactWays list /></li>
         </ul>
         <p>
           Esta política cumple la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015), que regulan la protección de datos

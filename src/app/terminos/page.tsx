@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDoc, type LegalSection } from "@/components/legal/legal-doc";
-import { BUSINESS, orPending } from "@/lib/business";
+import { BUSINESS } from "@/lib/business";
+import { ContactWays } from "@/components/legal/contact-ways";
 
 export const metadata: Metadata = {
   title: "Términos y condiciones",
@@ -9,12 +10,7 @@ export const metadata: Metadata = {
 };
 
 const b = BUSINESS;
-const contact = (
-  <>
-    al correo <strong>{orPending(b.email, "correo de contacto")}</strong>
-    {b.whatsapp ? <> o por WhatsApp al <strong>+{b.whatsapp}</strong></> : null}
-  </>
-);
+const contact = <ContactWays />;
 
 const sections: LegalSection[] = [
   {
@@ -23,11 +19,12 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          ADN Music es una academia de música en línea operada por <strong>{orPending(b.holder, "nombre del titular")}</strong>, identificado con{" "}
-          <strong>{orPending(b.holderId, "cédula o NIT")}</strong>, con domicilio en {orPending(b.address, "dirección")},{" "}
-          {orPending(b.city, "ciudad")}, Colombia (en adelante, «ADN Music», «nosotros»).
+          ADN Music es una academia de música en línea
+          {b.holder && <> operada por <strong>{b.holder}</strong></>}
+          {b.holder && b.holderId && <>, identificado con <strong>{b.holderId}</strong>,</>} con domicilio en{" "}
+          {[b.address, b.city, "Colombia"].filter(Boolean).join(", ")} (en adelante, «ADN Music», «nosotros»).
         </p>
-        <p>Puedes contactarnos {contact}. Estos datos se publican en cumplimiento del artículo 50 de la Ley 1480 de 2011.</p>
+        <p>Puedes contactarnos {contact}.{b.holder && b.holderId && <> Estos datos se publican en cumplimiento del artículo 50 de la Ley 1480 de 2011.</>}</p>
       </>
     ),
   },

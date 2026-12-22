@@ -19,6 +19,8 @@ export type Landing = {
   metaDescription: string;
   eyebrow: string;
   h1: string;
+  /** Frase corta sobre el titular; si falta, se usa el eyebrow. */
+  hook?: string;
   intro: string;
   photo: string;
   learnTitle: string;
@@ -39,11 +41,12 @@ export const LANDINGS: Landing[] = [
     slug: "guitarra",
     name: "Guitarra",
     category: "guitar",
-    metaTitle: "Clases de guitarra online · Academia virtual de guitarra",
+    metaTitle: "Clases de guitarra online en vivo y 1 a 1 | ADN Music",
     metaDescription:
-      "Aprende a tocar guitarra online con maestros reales: acordes, ritmo y canciones desde cero. Clases en vivo, 1 a 1 o cursos grabados en ADN Music.",
+      "Aprende a tocar guitarra online con maestros reales: acordes, ritmo y canciones desde cero. Clases en vivo, grupales o 1 a 1, en ADN Music.",
     eyebrow: "Clases de guitarra online",
-    h1: "Aprende a tocar guitarra desde tu casa.",
+    h1: "Clases de guitarra online en vivo.",
+    hook: "Aprende a tocar desde tu casa",
     intro:
       "Clases de guitarra online con maestros que te acompañan paso a paso: tus primeros acordes, el ritmo con la mano derecha y canciones completas, a tu ritmo y sin salir de casa.",
     photo: photo(3),
@@ -67,11 +70,12 @@ export const LANDINGS: Landing[] = [
     slug: "piano",
     name: "Piano",
     category: "piano",
-    metaTitle: "Clases de piano online · Academia virtual de piano",
+    metaTitle: "Clases de piano online en vivo y 1 a 1 | ADN Music",
     metaDescription:
-      "Aprende piano online con maestros reales: lectura, técnica y acompañamiento desde cero. Clases en vivo, 1 a 1 o cursos grabados en ADN Music.",
+      "Aprende piano online con maestros reales: lectura, técnica y acompañamiento desde cero. Clases en vivo, grupales o 1 a 1, en ADN Music.",
     eyebrow: "Clases de piano online",
-    h1: "Aprende a tocar piano a tu ritmo.",
+    h1: "Clases de piano online en vivo.",
+    hook: "Aprende a tocar a tu ritmo",
     intro:
       "Clases de piano y teclado online para empezar desde cero o retomar lo que dejaste: técnica de manos, lectura y acompañamiento de canciones, con un maestro que te corrige y te guía.",
     photo: photo(2),
@@ -95,11 +99,12 @@ export const LANDINGS: Landing[] = [
     slug: "canto",
     name: "Canto",
     category: "voice",
-    metaTitle: "Clases de canto online · Academia virtual de canto",
+    metaTitle: "Clases de canto online en vivo y 1 a 1 | ADN Music",
     metaDescription:
-      "Aprende a cantar online con maestros reales: respiración, afinación y cuidado de la voz desde cero. Clases en vivo, 1 a 1 o cursos grabados.",
+      "Aprende a cantar online con maestros reales: respiración, afinación y cuidado de la voz desde cero. Clases en vivo, grupales o 1 a 1.",
     eyebrow: "Clases de canto online",
-    h1: "Aprende a cantar y encuentra tu voz.",
+    h1: "Clases de canto online en vivo.",
+    hook: "Aprende a cantar y encuentra tu voz",
     intro:
       "Clases de canto online para cantar con más seguridad: respiración, afinación, proyección y cuidado de la voz, con un maestro que te escucha y te corrige en cada clase.",
     photo: photo(0),
@@ -123,11 +128,12 @@ export const LANDINGS: Landing[] = [
     slug: "tecnica-vocal",
     name: "Técnica vocal",
     category: "vocal_technique",
-    metaTitle: "Clases de técnica vocal online | ADN Music",
+    metaTitle: "Clases de técnica vocal online en vivo | ADN Music",
     metaDescription:
       "Mejora tu técnica vocal online con maestros reales: respiración, resonancia, afinación y resistencia para cantar sin forzar la voz.",
     eyebrow: "Técnica vocal online",
-    h1: "Canta con más control y menos esfuerzo.",
+    h1: "Clases de técnica vocal online.",
+    hook: "Canta con más control y menos esfuerzo",
     intro:
       "Clases de técnica vocal online para quienes ya cantan y quieren más control: respiración, resonancia, extensión y resistencia, para cantar mejor y cuidar la voz.",
     photo: photo(1),
