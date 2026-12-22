@@ -96,19 +96,38 @@ export function MethodPicker({
     else setSetup(result);
   }
 
+  /**
+   * Wompi solo deja usar cada aceptación una vez: se pide una nueva por intento, o el segundo fallaría.
+   * Si los contratos cambiaron mientras tanto, la persona debe leerlos y aceptarlos otra vez.
+   */
+  async function finish(type: PayMethod["type"], token: string, shown: PaySetup) {
+    setStep("loading");
+    const fresh = await getPaySetup();
+    if (!alive.current) return;
+    setStep("idle");
+    if ("error" in fresh) return setError(fresh.error);
+    const { terms: t, personal: p } = fresh.contracts;
+    if (t.url !== shown.contracts.terms.url || p.url !== shown.contracts.personal.url) {
+      setSetup(fresh);
+      setTerms(false);
+      setPersonal(false);
+      return setError("Wompi actualizó sus condiciones. Acéptalas de nuevo para continuar.");
+    }
+    onReady({ type, token, terms: t.token, personal: p.token });
+  }
+
   async function submit() {
     if (!ready || working) return;
     setError(null);
     if (choice === "MANUAL") return onReady(null);
     if (!setup) return;
-    const accepted = { terms: setup.contracts.terms.token, personal: setup.contracts.personal.token };
 
     if (choice === "CARD") {
       setStep("loading");
       try {
         await loadWidget();
         new window.WidgetCheckout!({ publicKey: setup.publicKey, widgetOperation: "tokenize" }).open(({ payment_source }) => {
-          if (payment_source?.token) onReady({ type: "CARD", token: payment_source.token, ...accepted });
+          if (payment_source?.token) void finish("CARD", payment_source.token, setup);
           else setError("Wompi no guardó la tarjeta. Intenta de nuevo.");
         });
       } catch {
@@ -128,8 +147,7 @@ export function MethodPicker({
     // La persona aprueba en su app de Nequi: se revisa cada 3 segundos, máximo 3 minutos.
     for (let i = 0, status = started.status; i < 60 && alive.current; i += 1) {
       if (status === "APPROVED") {
-        setStep("idle");
-        return onReady({ type: "NEQUI", token: started.token, ...accepted });
+        return finish("NEQUI", started.token, setup);
       }
       if (status === "DECLINED" || status === "ERROR") {
         setStep("idle");
