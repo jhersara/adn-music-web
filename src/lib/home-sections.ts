@@ -4,6 +4,8 @@
  * Panel → Sitio web. Si falta algo, se usan estos valores por defecto.
  */
 
+import { internalPath } from "@/lib/safe-next";
+
 const STORAGE_HOST = "qudiuffkkwtgbvykgfmz.supabase.co";
 const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1400&q=80`;
 
@@ -146,7 +148,7 @@ export function isAllowedPhoto(url: string) {
 }
 
 /** Enlaces: rutas internas (/cursos) o https. Vacío se permite (la tarjeta usa su enlace por defecto). */
-export const isAllowedLink = (v: string) => v === "" || /^\/(?!\/)[^\s]*$/.test(v) || /^https:\/\/[^\s]+$/.test(v);
+export const isAllowedLink = (v: string) => v === "" || internalPath(v) !== null || /^https:\/\/[^\s]+$/.test(v);
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);

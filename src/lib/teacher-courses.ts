@@ -19,15 +19,24 @@ export type OwnCourse = CourseOffer & {
   image_url: string | null;
   status: string;
   ownership: string;
+  created_at: string;
+};
+
+/** Datos internos de un curso (comisión y notas de revisión): la base solo los entrega a quien lo gestiona. */
+export type CourseReviewInfo = {
   commission_rate: number | null;
   review_notes: string | null;
   submitted_at: string | null;
   reviewed_at: string | null;
-  created_at: string;
 };
 
+export async function courseReviewInfo(supabase: SupabaseClient, courseId: string): Promise<CourseReviewInfo> {
+  const { data } = await supabase.rpc("get_course_review_info", { p_course_id: courseId }).maybeSingle<CourseReviewInfo>();
+  return data ?? { commission_rate: null, review_notes: null, submitted_at: null, reviewed_at: null };
+}
+
 export const OWN_COURSE_COLUMNS =
-  `id,title,slug,short_description,description,price,currency,category,level,mode,instrument,duration,image_url,status,ownership,commission_rate,review_notes,submitted_at,reviewed_at,created_at,${OFFER_FIELDS}` as const;
+  `id,title,slug,short_description,description,price,currency,category,level,mode,instrument,duration,image_url,status,ownership,created_at,${OFFER_FIELDS}` as const;
 
 /** Comisión de la academia y moneda de los cursos de maestros. */
 export async function courseTerms(supabase: SupabaseClient) {

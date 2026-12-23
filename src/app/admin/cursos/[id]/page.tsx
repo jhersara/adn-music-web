@@ -8,7 +8,7 @@ import { CoverUploader, DeleteCourse, PublishButton } from "@/components/admin/c
 import { CommissionForm, ReviewPanel } from "@/components/admin/course-review";
 import { statusOf } from "@/lib/course-status";
 import { Curriculum } from "@/components/admin/curriculum";
-import { loadModules } from "@/lib/teacher-courses";
+import { type CourseReviewInfo, courseReviewInfo, loadModules } from "@/lib/teacher-courses";
 import { EnrollForm, EnrollmentStatus } from "@/components/admin/people";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, Stat, Table, Tabs } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/guard";
@@ -29,9 +29,6 @@ type CourseRow = CourseFormValues & {
   rating_average: number;
   rating_count: number;
   ownership: string;
-  commission_rate: number | null;
-  review_notes: string | null;
-  submitted_at: string | null;
   owner: { name: string | null } | null;
 };
 
@@ -42,20 +39,22 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
   const tab: Tab = TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "datos";
 
   const { supabase } = await requireAdmin();
-  const { data: course } = await supabase
+  const { data: row } = await supabase
     .from("courses")
     .select(
-      `id,title,slug,short_description,description,price,compare_at_price,promotion_ends_at,currency,category,level,mode,instrument,duration,teacher_id,sort_order,featured,enrollment_open,status,image_url,lessons_count,rating_average,rating_count,ownership,commission_rate,review_notes,submitted_at,${OFFER_FIELDS},owner:profiles!fk_courses_teacher_id(name)`,
+      `id,title,slug,short_description,description,price,compare_at_price,promotion_ends_at,currency,category,level,mode,instrument,duration,teacher_id,sort_order,featured,enrollment_open,status,image_url,lessons_count,rating_average,rating_count,ownership,${OFFER_FIELDS},owner:profiles!fk_courses_teacher_id(name)`,
     )
     .eq("id", id)
     .maybeSingle<CourseRow>();
-  if (!course) notFound();
+  if (!row) notFound();
 
-  const [{ count: students }, { data: paid }, { data: settings }] = await Promise.all([
+  const [{ count: students }, { data: paid }, { data: settings }, review] = await Promise.all([
     supabase.from("enrollments").select("id", { count: "exact", head: true }).eq("course_id", id).neq("status", "cancelled"),
     supabase.from("invoices").select("amount,currency").eq("course_id", id).eq("status", "paid"),
     supabase.from("app_settings").select("default_commission_rate").eq("key", "main").maybeSingle<{ default_commission_rate: number }>(),
+    courseReviewInfo(supabase, id),
   ]);
+  const course = { ...row, ...review };
   const defaultRate = Number(settings?.default_commission_rate ?? 20);
   const teacherOwned = course.ownership === "teacher";
   const s = statusOf(course.status);
@@ -145,7 +144,7 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
   );
 }
 
-async function DataTab({ course, defaultRate }: { course: CourseRow; defaultRate: number }) {
+async function DataTab({ course, defaultRate }: { course: CourseRow & CourseReviewInfo; defaultRate: number }) {
   const { supabase } = await requireAdmin();
   const [{ data: teachers }, { data: instruments }, enabled] = await Promise.all([
     supabase.from("profiles").select("id,name").eq("role", "teacher").eq("is_active", true).order("name"),

@@ -4,6 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { adminOrNull } from "./guard";
 import { dbError, denied, invalid, ok } from "./errors";
+import { internalPath } from "@/lib/safe-next";
 import { CURRENCIES, type ActionState } from "./shared";
 import { SECTION_DEFAULTS, isAllowedLink, isAllowedPhoto, type HomeSections } from "@/lib/home-sections";
 
@@ -20,7 +21,7 @@ const link = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => v === "" || /^\/(?!\/)[^\s]*$/.test(v) || /^https:\/\/[^\s]+$/.test(v), "Usa una ruta como /cursos o un enlace https://");
+  .refine((v) => v === "" || internalPath(v) !== null || /^https:\/\/[^\s]+$/.test(v), "Usa una ruta como /cursos o un enlace https://");
 
 const SECTIONS = [
   "show_announcement_bar",

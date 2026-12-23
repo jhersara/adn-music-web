@@ -15,7 +15,7 @@ import { statusOf } from "@/lib/course-status";
 import { requireUser } from "@/lib/panel";
 import { getEnabledModalities } from "@/lib/courses";
 import { removeTeacherCover, uploadTeacherCover } from "@/lib/teacher-course-actions";
-import { courseTerms, loadModules, OWN_COURSE_COLUMNS, type OwnCourse } from "@/lib/teacher-courses";
+import { courseReviewInfo, courseTerms, loadModules, OWN_COURSE_COLUMNS, type OwnCourse } from "@/lib/teacher-courses";
 
 export const metadata: Metadata = { title: "Mi curso", robots: { index: false } };
 
@@ -38,15 +38,21 @@ async function Editor({ params, searchParams }: PageProps<"/docente/cursos/[id]"
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase, userId } = await requireUser(`/docente/cursos/${id}`, "teacher");
-  const { data: course } = await supabase
+  const { data: row } = await supabase
     .from("courses")
     .select(OWN_COURSE_COLUMNS)
     .eq("id", id)
     .eq("teacher_id", userId)
     .eq("ownership", "teacher")
     .maybeSingle<OwnCourse>();
-  if (!course) notFound();
-  const [modules, terms, enabled] = await Promise.all([loadModules(supabase, id), courseTerms(supabase), getEnabledModalities()]);
+  if (!row) notFound();
+  const [modules, terms, enabled, review] = await Promise.all([
+    loadModules(supabase, id),
+    courseTerms(supabase),
+    getEnabledModalities(),
+    courseReviewInfo(supabase, id),
+  ]);
+  const course = { ...row, ...review };
 
   const editable = course.status === "draft" || course.status === "changes_requested";
   const s = statusOf(course.status);

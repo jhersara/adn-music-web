@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { internalPath } from "@/lib/safe-next";
 import { readSections, type HomeSections } from "@/lib/home-sections";
 
 export type HomeConfig = {
@@ -66,6 +67,6 @@ export async function getHomepage(): Promise<{ config: HomeConfig; sections: Hom
 /** Enlaces que vienen de la base: solo rutas internas o https. */
 export function safeHref(url: string | null | undefined, fallback = "/cursos") {
   if (!url) return fallback;
-  if (/^\/(?!\/)/.test(url) || /^https:\/\//.test(url)) return url;
-  return fallback;
+  if (/^https:\/\//.test(url)) return url;
+  return internalPath(url) ?? fallback;
 }
