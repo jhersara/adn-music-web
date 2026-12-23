@@ -22,6 +22,14 @@ export const metadata: Metadata = {
     "Aprende canto, técnica vocal, partituras e instrumentos con maestros reales: clases en vivo, 1 a 1 y cursos grabados.",
   openGraph: openGraph(),
   twitter: { card: "summary_large_image" },
+  // Direcciones fijas (en public/) y sin SVG: Google no admite SVG y pide que la dirección del ícono no cambie.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
+  },
   // Código de Google Search Console (opcional): se pega en Vercel como GOOGLE_SITE_VERIFICATION.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };

@@ -6,15 +6,16 @@ import { SITE_URL } from "@/lib/seo";
 import { LANDINGS } from "@/lib/landings";
 import { GUIDES, GUIDES_UPDATED } from "@/lib/guides";
 
-/** Mapa del sitio para Google: páginas públicas, cada curso activo y cada maestro. Se rehace cada hora. */
+/**
+ * Mapa del sitio para Google: páginas públicas, cada curso activo y cada maestro. Se rehace cada hora.
+ * Solo lleva fecha lo que de verdad la tiene: si todo dice «cambió ahora», Google deja de creerle a las fechas.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheLife("hours");
   const [courses, teachers] = await Promise.all([getActiveCourses(), getPublicTeachers()]);
-  const now = new Date();
   const page = (path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly") => ({
     url: `${SITE_URL}${path}`,
-    lastModified: now,
     changeFrequency,
     priority,
   });
