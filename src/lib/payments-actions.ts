@@ -89,7 +89,10 @@ const freeInput = z.object({
   code: z.string().trim().max(40).optional().default(""),
 });
 
-/** Inscripción gratis en una modalidad concreta del curso (la base revisa que esa modalidad valga 0). */
+/**
+ * Inscripción gratis en una modalidad concreta: la base revisa que valga 0 o que el cupón cubra todo.
+ * En clases 1 a 1 y grupales el cupón cubre solo el primer mes y crea la suscripción.
+ */
 export async function enrollFreeModality(_: CheckoutState, fd: FormData): Promise<CheckoutState> {
   const parsed = freeInput.safeParse({ courseId: fd.get("courseId"), slug: fd.get("slug"), modality: fd.get("modality"), code: fd.get("code") ?? "" });
   if (!parsed.success) return fail("No pudimos identificar el curso. Recarga la página.");
@@ -97,9 +100,11 @@ export async function enrollFreeModality(_: CheckoutState, fd: FormData): Promis
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect(`/login?next=${encodeURIComponent(enrollHref(slug, modality))}`);
-  const { error } = await supabase.rpc("enroll_free_modality", { p_course_id: courseId, p_modality: modality, p_code: code || null });
+  const { data, error } = await supabase.rpc("enroll_free_modality", { p_course_id: courseId, p_modality: modality, p_code: code || null });
   if (error) return fail(error.message);
-  redirect("/panel?inscrito=1");
+  // Sin inscripción todavía: el grupo no ha abierto y solo se apartó el cupo.
+  if (!(data as { id?: string | null } | null)?.id) redirect("/panel/suscripcion?listo=waiting");
+  redirect(code && modality !== "recorded" ? "/panel/suscripcion?listo=gratis" : "/panel?inscrito=1");
 }
 
 export type CouponState =

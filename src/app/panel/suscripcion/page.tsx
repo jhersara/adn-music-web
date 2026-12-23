@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Mi suscripción", robots: { index: f
 
 const FLASH: Record<string, string> = {
   paid: "¡Listo! Recibimos tu pago y ya puedes entrar a tu curso.",
+  gratis: "¡Listo! Tu primer mes es gratis y ya puedes entrar a tu curso.",
   waiting: "Tu cupo quedó apartado. Te avisamos cuando el grupo abra.",
   pending: "Estamos confirmando tu pago. Te avisamos en unos minutos.",
 };

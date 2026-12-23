@@ -143,7 +143,12 @@ function ContactButton({ p, whatsapp, email, instagram }: { p: Props; whatsapp: 
     return (
       <div className="grid gap-3">
         <CouponResult p={p} applied={applied} />
-        <FreeButton p={p} code={applied.code} label="Inscribirme gratis" />
+        {p.modality !== "recorded" && (
+          <p className={`text-sm ${p.featured ? "text-on-brand/80" : "text-muted"}`}>
+            El cupón cubre tu primer mes. Después son {money(p.price, p.currency)} al mes: te avisamos 3 días antes y, si no pagas, el acceso queda en pausa.
+          </p>
+        )}
+        <FreeButton p={p} code={applied.code} label={p.modality === "recorded" ? "Inscribirme gratis" : "Empezar mi mes gratis"} />
       </div>
     );
   }

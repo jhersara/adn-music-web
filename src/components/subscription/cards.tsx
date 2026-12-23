@@ -19,6 +19,8 @@ function describe(s: SubscriptionRow, today: string) {
   const due = s.due_on ? longDay(s.due_on) : "";
   switch (s.status) {
     case "waiting":
+      if (Number(s.first_discount) >= Number(s.amount))
+        return { label: "Cupo apartado", tone: TONE.wait, text: `Cuando se complete el grupo te avisamos y empieza tu primer mes, que es gratis. Después son ${price} al mes.` };
       return { label: "Cupo apartado", tone: TONE.wait, text: `Todavía no te cobramos. Cuando se complete el grupo te avisamos y cobramos el primer mes: ${first}.` };
     case "pending":
       return {

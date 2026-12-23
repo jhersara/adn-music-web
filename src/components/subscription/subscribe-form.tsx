@@ -57,7 +57,9 @@ export function SubscribeForm(p: Props) {
         <dd className="text-right font-extrabold tabular-nums">{cop(p.waiting ? 0 : first)}</dd>
         {p.waiting ? (
           <dd className="col-span-2 mt-1 text-muted">
-            Apartas tu cupo. Cobramos el primer mes ({cop(first)}) cuando se complete el grupo, y te avisamos un día antes.
+            {first === 0
+              ? "Apartas tu cupo. Tu primer mes es gratis y empieza cuando se complete el grupo."
+              : `Apartas tu cupo. Cobramos el primer mes (${cop(first)}) cuando se complete el grupo, y te avisamos un día antes.`}
             {first !== p.price && <> Después son {cop(p.price)} al mes.</>}
           </dd>
         ) : (
@@ -69,7 +71,16 @@ export function SubscribeForm(p: Props) {
       </dl>
 
       {applied?.final === 0 ? (
-        <FreeButton p={{ courseId: p.courseId, slug: p.slug, modality: p.modality, featured: false }} code={applied.code} label="Inscribirme gratis" />
+        <>
+          <p className="text-sm text-muted">
+            El cupón cubre tu primer mes. No te cobramos nada solos: te avisamos 3 días antes de que termine y, si no pagas, el acceso queda en pausa.
+          </p>
+          <FreeButton
+            p={{ courseId: p.courseId, slug: p.slug, modality: p.modality, featured: false }}
+            code={applied.code}
+            label={p.waiting ? "Apartar mi cupo gratis" : "Empezar mi mes gratis"}
+          />
+        </>
       ) : (
         <>
           {!applied &&

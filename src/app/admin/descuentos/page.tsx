@@ -73,7 +73,7 @@ async function Discounts() {
 export default function DiscountsPage() {
   return (
     <>
-      <PageHeader title="Descuentos" description="Códigos que los estudiantes escriben al pagar." />
+      <PageHeader title="Descuentos" description="Códigos que los estudiantes escriben al pagar. En clases 1 a 1 y grupales cubren solo el primer mes, también los del 100 %." />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Discounts />
       </Suspense>
