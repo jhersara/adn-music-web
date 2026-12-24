@@ -1,92 +1,213 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, ArrowUpRight, Award, PlayCircle } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { courseImage } from "@/components/catalog/course-card";
+import { MyCoursesView, type MyCourse } from "@/components/student/my-courses";
+import { hourLabel } from "@/lib/agenda";
+import { addDays, dayKey, dayTitle, minutesOfDay } from "@/lib/calendar";
+import { SECTION_DEFAULTS } from "@/lib/home-sections";
+import {
+  getInstruments,
+  instrumentOf,
+  instrumentPhoto,
+} from "@/lib/instruments";
+import { courseTracks } from "@/lib/my-courses";
 import { requireUser } from "@/lib/panel";
-import { WAITING_TEXT, type CourseWaiting } from "@/lib/student";
+import { WAITING_TEXT, type CourseWaiting, type Curriculum } from "@/lib/student";
+import { getPublicTeachers } from "@/lib/teachers-public";
 
-export const metadata: Metadata = { title: "Mis cursos", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Mis cursos",
+  robots: { index: false },
+};
 
 type Overview = {
   id: string;
   status: string;
   progressPercent: number;
-  course: { id: string; title: string };
+  course: {
+    id: string;
+    title: string;
+    imageUrl: string | null;
+    teacherId: string | null;
+    status: string;
+  };
   certificate: { id: string; status: string } | null;
-  progressSummary: { totalLessons: number; completedLessons: number; nextLesson: { id: string; title: string } | null; waiting?: CourseWaiting };
+  progressSummary: {
+    totalLessons: number;
+    completedLessons: number;
+    waiting?: CourseWaiting;
+  };
 };
+type Session = { course_id: string; starts_at: string };
 
-const STATUS: Record<string, string> = { active: "En curso", completed: "Terminado", paused: "En pausa", cancelled: "Cancelado" };
+const ORDER = ["active", "paused", "completed"];
+const nowMs = () => Date.now();
+
+/** "hoy, 6 p. m.", "mañana, 9 a. m.", "sábado, 10 a. m."… */
+function classLabel(startsAt: string, now: number) {
+  if (new Date(startsAt).getTime() <= now) return "ahora mismo";
+  const day = dayKey(startsAt);
+  const today = dayKey(now);
+  const when =
+    day === today
+      ? "hoy"
+      : day === addDays(today, 1)
+        ? "mañana"
+        : day < addDays(today, 7)
+          ? dayTitle(day, { weekday: "long" })
+          : dayTitle(day, { day: "numeric", month: "long" });
+  return `${when}, ${hourLabel(minutesOfDay(startsAt)).replaceAll(" ", "\u00a0")}`;
+}
 
 async function Courses() {
   const { supabase } = await requireUser("/panel/cursos");
-  const { data } = await supabase.rpc("get_my_enrollment_overview");
-  const list = ((data ?? []) as Overview[]).filter((e) => e.status !== "cancelled");
-
-  if (!list.length) {
+  const now = nowMs();
+  const { data, error } = await supabase.rpc("get_my_enrollment_overview");
+  // Sin la lista no se puede decir «todavía no tienes cursos»: sería falso.
+  if (error) {
+    console.error("[mis cursos] no se pudo leer la lista", error.message);
     return (
-      <div className="flex flex-col items-start gap-5 rounded-3xl border border-dashed border-line-strong p-8">
-        <p className="max-w-md text-lg">Todavía no tienes cursos. Cuando te inscribas, aquí estarán sus lecciones.</p>
+      <div
+        role="alert"
+        className="mt-8 rounded-3xl border border-line-strong p-8"
+      >
+        <h2 className="display text-[1.8rem]">No pudimos cargar tus cursos</h2>
+        <p className="mt-3 text-muted">
+          Tus cursos y tu avance están guardados. Recarga la página en un
+          momento.
+        </p>
+      </div>
+    );
+  }
+
+  const list = ((data ?? []) as Overview[])
+    .filter((e) => ORDER.includes(e.status))
+    .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+
+  if (!list.length)
+    return (
+      <div className="mt-8 flex flex-col items-start gap-6 rounded-[32px] border border-line bg-ink-soft p-7 md:p-11">
+        <h2 className="display text-[clamp(1.8rem,4vw,2.6rem)]">
+          Elige tu primer curso
+        </h2>
+        <p className="max-w-md text-lg text-muted">
+          Todavía no tienes cursos. Cuando te inscribas, aquí estarán todas sus
+          lecciones.
+        </p>
         <Link href="/cursos" className="btn btn-primary">
           Explorar cursos <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </div>
     );
-  }
 
+  const ids = list.map((e) => e.course.id);
+  // La base solo abre las lecciones de cursos publicados y con el acceso al día.
+  const canOpen = (e: Overview) =>
+    e.status !== "paused" && e.course.status === "active";
+  const [info, sessions, instruments, teachers, curricula] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id,category,instrument")
+      .in("id", ids)
+      .returns<{ id: string; category: string; instrument: string | null }[]>(),
+    supabase
+      .from("class_sessions")
+      .select("course_id,starts_at")
+      .in("course_id", ids)
+      .gte("ends_at", new Date(now).toISOString())
+      .not("status", "in", "(cancelled,completed)")
+      .order("starts_at")
+      .limit(100)
+      .returns<Session[]>(),
+    getInstruments(),
+    getPublicTeachers().catch(() => []),
+    Promise.all(
+      list.map((e) =>
+        canOpen(e)
+          ? supabase.rpc("get_course_curriculum", { p_course_id: e.course.id })
+          : null,
+      ),
+    ),
+  ]);
+  for (const [what, r] of [
+    ["los datos del curso", info],
+    ["las clases", sessions],
+    ...curricula.map((r) => ["las lecciones", r] as const),
+  ] as const)
+    if (r?.error)
+      console.error(`[mis cursos] no se pudieron leer ${what}`, r.error.message);
+
+  const courses = list.map((e, i): MyCourse => {
+    const row = info.data?.find((c) => c.id === e.course.id);
+    const s = e.progressSummary;
+    const total = s?.totalLessons ?? 0;
+    const status = e.status as MyCourse["status"];
+    const cur = curricula[i]?.data as Curriculum | null | undefined;
+    const { modules, next } = cur
+      ? courseTracks(cur, status === "completed")
+      : { modules: [], next: null };
+    const session =
+      status === "active"
+        ? sessions.data?.find((x) => x.course_id === e.course.id)
+        : undefined;
+    const waiting = status === "active" ? s?.waiting : null;
+    return {
+      id: e.course.id,
+      title: e.course.title,
+      photo:
+        courseImage(e.course.imageUrl) ??
+        (row ? instrumentPhoto(instrumentOf(row, instruments)) : null) ??
+        SECTION_DEFAULTS.learn.cards[0].photo,
+      teacher: teachers.find((t) => t.id === e.course.teacherId)?.name ?? null,
+      status,
+      done: s?.completedLessons ?? 0,
+      total,
+      pct:
+        status === "completed"
+          ? 100
+          : Math.max(0, Math.min(100, Math.round(e.progressPercent ?? 0))),
+      nextClass: session ? classLabel(session.starts_at, now) : null,
+      certificateId:
+        e.certificate?.status === "issued" ? e.certificate.id : null,
+      // Si ya hay algo que hacer, el botón lo dice: no hace falta el aviso.
+      waiting: waiting && !next ? `${WAITING_TEXT[waiting]}.` : null,
+      next,
+      modules,
+      note:
+        status === "paused"
+          ? "Tu acceso está en pausa. Tu avance sigue guardado: al reactivarlo continúas donde ibas."
+          : e.course.status !== "active"
+            ? "Este curso ya no está publicado, así que sus lecciones no se pueden abrir."
+            : !cur
+              ? "No pudimos cargar las lecciones. Recarga la página en un momento."
+              : !modules.length
+                ? "Tu maestro está preparando las lecciones."
+                : null,
+      classroom: Boolean(cur) && modules.length > 0,
+    };
+  });
+
+  return <MyCoursesView courses={courses} />;
+}
+
+function Skeleton() {
   return (
-    <ul className="grid gap-4 md:grid-cols-2">
-      {list.map((e) => {
-        const pct = Math.max(0, Math.min(100, Math.round(e.progressPercent ?? 0)));
-        const s = e.progressSummary;
-        const waiting = e.status === "active" ? s?.waiting : null;
-        const next = waiting ? null : s?.nextLesson;
-        const href = next ? `/panel/cursos/${e.course.id}?leccion=${next.id}` : `/panel/cursos/${e.course.id}`;
-        return (
-          <li key={e.id} className="flex flex-col rounded-3xl border border-line bg-ink-soft p-6">
-            <p className="text-xs font-bold tracking-[0.12em] text-muted uppercase">{STATUS[e.status] ?? e.status}</p>
-            <h2 className="display mt-2 text-[1.75rem] leading-[0.95]">{e.course.title}</h2>
-            <div className="mt-6 flex items-center gap-3">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progreso en ${e.course.title}`}>
-                <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="w-11 text-right text-sm font-bold tabular-nums">{pct}%</span>
-            </div>
-            <p className="mt-2 text-sm text-muted">
-              {s?.totalLessons ? `${s.completedLessons} de ${s.totalLessons} lecciones` : "Tu maestro está preparando las lecciones."}
-            </p>
-            {waiting && <p className="mt-4 text-sm font-semibold">{WAITING_TEXT[waiting]}</p>}
-            {next && e.status !== "paused" && (
-              <p className="mt-4 flex items-start gap-2 text-sm">
-                <PlayCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand" />
-                <span>
-                  <span className="text-muted">Sigue con: </span>
-                  {next.title}
-                </span>
-              </p>
-            )}
-            <div className="mt-auto flex flex-wrap gap-3 pt-6">
-              <Link href={e.status === "paused" ? "/panel/suscripcion" : href} className="btn btn-primary btn-sm">
-                {e.status === "paused" ? "Reactivar" : waiting || e.status === "completed" ? "Entrar al aula" : pct > 0 ? "Continuar" : "Empezar"} <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              {e.certificate?.status === "issued" && (
-                <Link href={`/panel/certificados/${e.certificate.id}`} className="btn btn-ghost btn-sm">
-                  <Award size={16} aria-hidden="true" /> Certificado
-                </Link>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div aria-hidden="true" className="mt-10 animate-pulse">
+      <div className="grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="aspect-[1.42] w-full max-w-xl rounded-xl bg-surface" />
+        <div className="h-[28rem] rounded-xl bg-surface" />
+      </div>
+    </div>
   );
 }
 
 export default function MyCoursesPage() {
   return (
     <>
-      <h1 className="mb-10 text-[1.75rem] leading-tight font-black tracking-[-0.03em] md:text-[2rem]">Mis cursos</h1>
-      <Suspense fallback={<div className="h-56 animate-pulse rounded-3xl bg-surface" />}>
+      <h1 className="display text-[clamp(2.3rem,6vw,4rem)]">Mis cursos</h1>
+      <Suspense fallback={<Skeleton />}>
         <Courses />
       </Suspense>
     </>

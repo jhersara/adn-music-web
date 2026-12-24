@@ -26,6 +26,7 @@
   --animate-rise: rise 0.8s var(--ease-out-expo) both;
   --animate-slide-in: slide-in 0.22s var(--ease-out-expo) both;
   --animate-eq: eq 1.1s ease-in-out infinite alternate;
+  --animate-record: record 0.9s var(--ease-out-expo) both;
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(18px); }
@@ -33,6 +34,10 @@
   }
   @keyframes slide-in {
     from { transform: translateX(-100%); }
+    to { transform: none; }
+  }
+  @keyframes record {
+    from { transform: translateX(-42%) rotate(-70deg); }
     to { transform: none; }
   }
   @keyframes eq {

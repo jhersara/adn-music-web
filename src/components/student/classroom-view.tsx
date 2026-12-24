@@ -24,6 +24,8 @@ import { dateTime } from "@/lib/panel";
 import {
   isHttps,
   LESSON_LABEL,
+  lockReason,
+  quizCount,
   sortCurriculum,
   taskPassed,
   videoEmbed,
@@ -259,8 +261,6 @@ const LABEL =
   "text-xs font-bold tracking-[0.12em] text-muted uppercase";
 const ROW =
   "flex items-start gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors";
-const quizCount = (m: CurriculumModule) =>
-  m.quiz ? (m.quiz.question_count ?? m.quiz.questions?.length ?? 0) : 0;
 
 /** Qué puede hacer el estudiante con el botón de completar en esta lección. */
 function gateOf(
@@ -291,31 +291,6 @@ function gateOf(
         : "reading",
     media: l.content_type === "audio" ? "audio" : "video",
   };
-}
-
-/** Por qué está cerrado un módulo, dicho para el estudiante. */
-function lockReason(modules: CurriculumModule[], index: number) {
-  const m = modules[index];
-  if (m.open !== false) return "Termina la lección anterior para abrir esta.";
-  if (m.wait === "teacher")
-    return "Tu maestro abrirá este módulo cuando llegue a él en las clases.";
-  const before = modules.slice(0, index).find((x) => !x.passed);
-  if (!before) return "Este módulo todavía no está abierto.";
-  const n = modules.indexOf(before) + 1;
-  const what = [
-    before.lessons.some((l) => !l.done) && "las lecciones",
-    quizCount(before) > 0 &&
-      !before.quiz?.attempts?.some((a) => a.passed) &&
-      "el cuestionario",
-    before.tasksOk === false && "las tareas",
-  ].filter(Boolean) as string[];
-  const list =
-    what.length > 1
-      ? `${what.slice(0, -1).join(", ")} y ${what.at(-1)}`
-      : what[0];
-  return list
-    ? `Se abre cuando termines ${list} del módulo ${n}.`
-    : `Se abre cuando apruebes el módulo ${n}.`;
 }
 
 function Locked({ title, reason }: { title: string; reason: string }) {
@@ -487,7 +462,7 @@ export function ClassroomView({
   return (
     <>
       <Link
-        href="/panel/cursos"
+        href={`/panel/cursos?curso=${id}`}
         className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-paper"
       >
         <ArrowLeft size={16} aria-hidden="true" /> Mis cursos

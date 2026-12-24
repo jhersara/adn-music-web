@@ -155,3 +155,32 @@ export const LESSON_LABEL: Record<string, string> = {
   live: "Clase en vivo",
   exercise: "Ejercicio",
 };
+
+/** Preguntas del cuestionario de un módulo (0 = no tiene). */
+export const quizCount = (m: CurriculumModule) =>
+  m.quiz ? (m.quiz.question_count ?? m.quiz.questions?.length ?? 0) : 0;
+
+/** Por qué está cerrado un módulo, dicho para el estudiante. */
+export function lockReason(modules: CurriculumModule[], index: number) {
+  const m = modules[index];
+  if (m.open !== false) return "Termina la lección anterior para abrir esta.";
+  if (m.wait === "teacher")
+    return "Tu maestro abrirá este módulo cuando llegue a él en las clases.";
+  const before = modules.slice(0, index).find((x) => !x.passed);
+  if (!before) return "Este módulo todavía no está abierto.";
+  const n = modules.indexOf(before) + 1;
+  const what = [
+    before.lessons.some((l) => !l.done) && "las lecciones",
+    quizCount(before) > 0 &&
+      !before.quiz?.attempts?.some((a) => a.passed) &&
+      "el cuestionario",
+    before.tasksOk === false && "las tareas",
+  ].filter(Boolean) as string[];
+  const list =
+    what.length > 1
+      ? `${what.slice(0, -1).join(", ")} y ${what.at(-1)}`
+      : what[0];
+  return list
+    ? `Se abre cuando termines ${list} del módulo ${n}.`
+    : `Se abre cuando apruebes el módulo ${n}.`;
+}
