@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   // Direcciones fijas (en public/) y sin SVG: Google no admite SVG y pide que la dirección del ícono no cambie.
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48 96x96 192x192", type: "image/x-icon" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
