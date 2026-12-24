@@ -104,7 +104,7 @@ function LessonForm({ moduleId, lesson, onDone }: { moduleId: string; lesson?: L
               value={type}
               onChange={(e) => setType(e.target.value)}
             />
-            <TextInput name="duration_minutes" label="Minutos" type="number" min={0} max={10000} state={state} defaultValue={String(lesson?.duration_minutes ?? 0)} />
+            <TextInput name="duration_minutes" label="Minutos que dura" type="number" min={0} max={10000} state={state} defaultValue={String(lesson?.duration_minutes ?? 0)} />
           </div>
           <TextArea name="description" label="Descripción (opcional)" state={state} defaultValue={lesson?.description ?? ""} rows={2} />
           <TextArea

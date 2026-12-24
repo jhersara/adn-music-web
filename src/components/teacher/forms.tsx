@@ -43,16 +43,26 @@ export type AssignmentValues = {
   submission_type: string;
   due_local: string;
   max_score: number;
+  module_id: string | null;
 };
+export type ModuleOption = { id: string; title: string };
 
 /** Crear (sin `assignment`) o editar una tarea. */
-export function AssignmentForm({ courseId, assignment }: { courseId: string; assignment?: AssignmentValues }) {
+export function AssignmentForm({ courseId, modules, assignment }: { courseId: string; modules: ModuleOption[]; assignment?: AssignmentValues }) {
   const publishId = useId();
   return (
     <ActionForm action={saveAssignment} submit={assignment ? "Guardar cambios" : "Crear tarea"}>
       <input type="hidden" name="courseId" value={courseId} />
       {assignment && <input type="hidden" name="id" value={assignment.id} />}
       <TextField label="Título" name="title" required defaultValue={assignment?.title} />
+      {modules.length > 0 && (
+        <SelectField label="Módulo (hay que aprobarla para pasar al siguiente)" name="moduleId" defaultValue={assignment?.module_id ?? ""}>
+          <option value="">De todo el curso (solo cuenta para el certificado)</option>
+          {modules.map((m, i) => (
+            <option key={m.id} value={m.id}>{`${i + 1}. ${m.title}`}</option>
+          ))}
+        </SelectField>
+      )}
       <AreaField label="Instrucciones" name="instructions" defaultValue={assignment?.instructions} maxLength={10000} />
       <div className="grid gap-3 sm:grid-cols-3">
         <SelectField label="Cómo la entregan" name="submissionType" defaultValue={assignment?.submission_type ?? "audio"}>
@@ -99,7 +109,7 @@ export function ReviewForm({ submissionId, maxScore, score, feedback }: { submis
   return (
     <ActionForm action={reviewSubmission} submit={score == null ? "Calificar" : "Actualizar nota"}>
       <input type="hidden" name="submissionId" value={submissionId} />
-      <TextField label={`Nota (de 0 a ${maxScore})`} name="score" type="number" step="0.1" min={0} required defaultValue={score ?? undefined} className="max-w-48" />
+      <TextField label={`Nota (de 0 a ${maxScore})`} name="score" type="number" step="0.1" min={0} required defaultValue={score ?? undefined} hint={`Aprueba desde ${(maxScore * 0.6).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`} className="max-w-48" />
       <AreaField label="Comentario para el estudiante" name="feedback" defaultValue={feedback} rows={3} maxLength={10000} />
     </ActionForm>
   );

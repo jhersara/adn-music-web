@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ClipboardList } from "lucide-react";
 import { dateTime, requireUser } from "@/lib/panel";
+import { taskPassed } from "@/lib/student";
 import { SUBMISSION_LABELS } from "@/lib/teacher-labels";
 
 export const metadata: Metadata = { title: "Mis tareas", robots: { index: false } };
@@ -13,6 +14,7 @@ type Assignment = {
   due_at: string | null;
   max_score: number;
   submission_type: string;
+  module_id: string | null;
   course: { title: string } | null;
 };
 type Submission = { assignment_id: string; status: string; score: number | null };
@@ -22,24 +24,31 @@ const nowMs = () => Date.now();
 async function Tasks() {
   const { supabase, userId } = await requireUser("/panel/tareas");
   // La base solo devuelve tareas publicadas de cursos donde el estudiante está inscrito.
-  const { data } = await supabase
+  const [{ data }, overview] = await Promise.all([
+    supabase
     .from("assignments")
-    .select("id,title,due_at,max_score,submission_type,course:courses!fk_assignments_course_id(title)")
+    .select("id,title,due_at,max_score,submission_type,module_id,course:courses!fk_assignments_course_id(title)")
     .eq("status", "published")
     .order("due_at", { ascending: true, nullsFirst: false })
     .limit(200)
-    .returns<Assignment[]>();
-  const list = data ?? [];
+    .returns<Assignment[]>(),
+    supabase.rpc("get_my_enrollment_overview"),
+  ]);
+  const closed = new Set(((overview.data ?? []) as { progressSummary?: { closedModules?: string[] } }[]).flatMap((e) => e.progressSummary?.closedModules ?? []));
+  const all = data ?? [];
+  const list = all.filter((a) => !a.module_id || !closed.has(a.module_id));
+  const later = all.length - list.length;
   const { data: subs } = list.length
     ? await supabase.from("assignment_submissions").select("assignment_id,status,score").eq("student_id", userId).in("assignment_id", list.map((a) => a.id)).returns<Submission[]>()
     : { data: [] as Submission[] };
   const sub = new Map((subs ?? []).map((s) => [s.assignment_id, s]));
   const now = nowMs();
 
-  const pending = list.filter((a) => !sub.has(a.id));
-  const sent = list.filter((a) => sub.has(a.id));
+  const again = (a: Assignment) => sub.get(a.id)?.status === "reviewed" && !taskPassed(sub.get(a.id), a.max_score);
+  const pending = list.filter((a) => !sub.has(a.id) || again(a));
+  const sent = list.filter((a) => sub.has(a.id) && !again(a));
 
-  if (!list.length)
+  if (!all.length)
     return <p className="rounded-3xl border border-dashed border-line-strong p-8 text-lg">No tienes tareas por ahora. Cuando tu maestro publique una, aparecerá aquí.</p>;
 
   const Row = ({ a }: { a: Assignment }) => {
@@ -62,8 +71,9 @@ async function Tasks() {
           </span>
           <span className="text-sm font-bold sm:text-right">
             {s?.status === "reviewed" ? (
-              <span className="text-success">
+              <span className={again(a) ? "text-danger" : "text-success"}>
                 {s.score ?? 0} / {a.max_score}
+                {again(a) && <span className="block text-xs">Vuelve a entregarla</span>}
               </span>
             ) : s ? (
               <span className="text-muted">{s.status === "late" ? "Entregada tarde" : "Entregada"} · por calificar</span>
@@ -84,6 +94,11 @@ async function Tasks() {
           <ul className="mt-4 grid gap-3">{pending.map((a) => <Row key={a.id} a={a} />)}</ul>
         ) : (
           <p className="mt-4 text-sm text-muted">¡Estás al día! No tienes tareas pendientes.</p>
+        )}
+        {later > 0 && (
+          <p className="mt-4 text-sm text-muted">
+            {later === 1 ? "1 tarea más se abrirá con su módulo." : `${later} tareas más se abrirán con sus módulos.`}
+          </p>
         )}
       </section>
       {sent.length > 0 && (

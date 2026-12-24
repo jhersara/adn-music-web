@@ -19,6 +19,7 @@ type Cert = {
   student: { name: string } | null;
   course: { title: string } | null;
 };
+type ToApprove = { enrollment_id: string; student: string; course: string; course_id: string; teacher: string | null; ready_at: string | null };
 type Pending = { id: string; completed_at: string | null; student: { name: string } | null; course: { title: string } | null; certificates: { id: string }[] };
 
 async function Certificates({ searchParams }: { searchParams: PageProps<"/admin/certificados">["searchParams"] }) {
@@ -26,7 +27,7 @@ async function Certificates({ searchParams }: { searchParams: PageProps<"/admin/
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
 
-  const [certs, completed] = await Promise.all([
+  const [certs, completed, waiting] = await Promise.all([
     supabase
       .from("certificates")
       .select("id,certificate_number,status,issued_at,revoked_reason,student:profiles!fk_certificates_student_id(name),course:courses!fk_certificates_course_id(title)")
@@ -41,21 +42,47 @@ async function Certificates({ searchParams }: { searchParams: PageProps<"/admin/
       .order("completed_at", { ascending: false })
       .limit(500)
       .returns<Pending[]>(),
+    supabase.rpc("get_pending_certificates"),
   ]);
   const all = certs.data ?? [];
   const needle = q.toLowerCase();
   const rows = q
     ? all.filter((c) => [c.certificate_number, c.student?.name, c.course?.title].some((v) => v?.toLowerCase().includes(needle)))
     : all;
+  const toApprove = (waiting.data ?? []) as ToApprove[];
   const pending = (completed.data ?? []).filter((e) => !e.certificates?.length);
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Por aprobar" value={number(toApprove.length)} hint="Terminaron y esperan revisión" />
         <Stat label="Emitidos" value={number(all.filter((c) => c.status === "issued").length)} />
         <Stat label="Revocados" value={number(all.filter((c) => c.status === "revoked").length)} />
         <Stat label="Por emitir" value={number(pending.length)} hint="Cursos terminados sin certificado" />
       </div>
+
+      {toApprove.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader title="Esperan la aprobación del maestro" />
+          <div className="p-4">
+            <Table label="Por aprobar" head={<><th>Estudiante</th><th>Curso</th><th>Maestro</th><th>Terminó</th><th><span className="sr-only">Acción</span></th></>}>
+              {toApprove.map((e) => (
+                <tr key={e.enrollment_id}>
+                  <td className="font-semibold">{e.student}</td>
+                  <td>{e.course}</td>
+                  <td className="text-muted">{e.teacher ?? "Sin maestro"}</td>
+                  <td className="text-muted">{date(e.ready_at)}</td>
+                  <td>
+                    <Link href={`/admin/cursos/${e.course_id}?tab=avance#e-${e.enrollment_id}`} className="text-sm font-semibold text-brand hover:text-brand-hover">
+                      Revisar y aprobar
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </div>
+        </Card>
+      )}
 
       {pending.length > 0 && (
         <Card className="mb-6">
@@ -120,7 +147,7 @@ async function Certificates({ searchParams }: { searchParams: PageProps<"/admin/
         </Table>
       ) : (
         <EmptyState title={q ? "Sin resultados" : "Todavía no hay certificados"}>
-          Cuando un estudiante termina un curso (100% de avance y estado «Terminado»), puedes emitir su certificado desde aquí.
+          Cuando un estudiante completa un curso, su maestro (o tú) revisa el trabajo y aprueba el certificado.
         </EmptyState>
       )}
     </>

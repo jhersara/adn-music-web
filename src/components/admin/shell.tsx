@@ -15,6 +15,7 @@ import {
   GraduationCap,
   HeartHandshake,
   LayoutDashboard,
+  ListChecks,
   Menu,
   PanelsTopLeft,
   PlugZap,
@@ -125,6 +126,7 @@ const TEACHER = [
     items: [
       { href: "/docente/clases", label: "Clases", icon: Video },
       { href: "/docente/estudiantes", label: "Estudiantes", icon: Users },
+      { href: "/docente/avance", label: "Avance y certificados", icon: ListChecks },
       { href: "/docente/cursos", label: "Mis cursos", icon: BookOpen },
       { href: "/docente/contenido", label: "Contenido", icon: FolderOpen },
       { href: "/docente/tareas", label: "Tareas", icon: ClipboardCheck },

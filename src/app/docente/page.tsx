@@ -52,6 +52,7 @@ async function Overview() {
     { data: finance },
     { data: me },
     instruments,
+    { data: waiting },
   ] = await Promise.all([
     supabase
       .from("class_sessions")
@@ -85,6 +86,7 @@ async function Overview() {
       .eq("id", userId)
       .maybeSingle<{ avatar_url: string | null }>(),
     getInstruments(),
+    supabase.rpc("get_pending_certificates"),
   ]);
 
   const active = (courseId: string) =>
@@ -130,7 +132,20 @@ async function Overview() {
   const hasMethod = Boolean(
     (finance as { payment_method: unknown } | null)?.payment_method,
   );
+  const certificates = (waiting ?? []) as { course_id: string }[];
   const todos: HomeTodo[] = [
+    ...(certificates.length
+      ? [
+          {
+            text:
+              certificates.length === 1
+                ? "1 certificado espera tu aprobación"
+                : `${certificates.length} certificados esperan tu aprobación`,
+            href: `/docente/avance?curso=${certificates[0].course_id}`,
+            hot: true,
+          },
+        ]
+      : []),
     ...(toGrade
       ? [
           {

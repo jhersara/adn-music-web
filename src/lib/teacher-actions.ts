@@ -36,10 +36,64 @@ export async function addGrade(_: PanelState, fd: FormData): Promise<PanelState>
   );
 }
 
-export async function completeEnrollment(_: PanelState, fd: FormData): Promise<PanelState> {
+export async function approveCertificate(
+  _: PanelState,
+  fd: FormData,
+): Promise<PanelState> {
   const id = uuid.safeParse(fd.get("enrollmentId"));
   if (!id.success) return done(false, "Matrícula no válida.");
-  return call("complete_teacher_enrollment", { p_enrollment_id: id.data }, "Curso marcado como terminado. El estudiante ya tiene su certificado.");
+  const note = String(fd.get("note") ?? "").trim();
+  if (note.length > 1000)
+    return done(false, "La explicación es muy larga (máximo 1000 letras).");
+  return call(
+    "complete_teacher_enrollment",
+    { p_enrollment_id: id.data, p_note: note || null },
+    "Certificado aprobado. El estudiante ya recibió el aviso.",
+  );
+}
+
+/** Módulos en orden, o cada módulo cuando el maestro lo abra. */
+export async function setCourseAccess(
+  _: PanelState,
+  fd: FormData,
+): Promise<PanelState> {
+  const id = uuid.safeParse(fd.get("courseId"));
+  const mode = z.enum(["order", "teacher"]).safeParse(fd.get("mode"));
+  if (!id.success || !mode.success) return done(false, "Curso no válido.");
+  return call(
+    "set_course_access",
+    { p_course_id: id.data, p_teacher_opens: mode.data === "teacher" },
+    mode.data === "teacher"
+      ? "Listo: cada módulo se abre cuando tú lo decidas."
+      : "Listo: los módulos se abren en orden.",
+  );
+}
+
+/** Abre o cierra un módulo para todo el curso, o solo para un estudiante. */
+export async function setModuleOpen(
+  _: PanelState,
+  fd: FormData,
+): Promise<PanelState> {
+  const p = z
+    .object({
+      moduleId: uuid,
+      open: z.enum(["1", "0"]),
+      enrollmentId: uuid.optional(),
+    })
+    .safeParse(Object.fromEntries(fd));
+  if (!p.success) return done(false, "Módulo no válido.");
+  const open = p.data.open === "1";
+  return call(
+    "set_module_open",
+    {
+      p_module_id: p.data.moduleId,
+      p_open: open,
+      p_enrollment_id: p.data.enrollmentId ?? null,
+    },
+    open
+      ? "Módulo abierto. Ya avisamos a tus estudiantes."
+      : "Módulo cerrado.",
+  );
 }
 
 const attendanceSchema = z
@@ -120,6 +174,7 @@ const SUBMISSION_TYPES = ["voice", "audio", "video", "sheet_music", "document", 
 
 const assignmentSchema = z.object({
   courseId: uuid,
+  moduleId: z.union([uuid, z.literal("")]),
   title: z.string().trim().min(2, "El título necesita al menos 2 caracteres.").max(160),
   instructions: z.string().trim().max(10000).transform((v) => v || null),
   submissionType: z.enum(SUBMISSION_TYPES, { message: "Elige cómo entregan la tarea." }),
@@ -131,6 +186,7 @@ const assignmentSchema = z.object({
 export async function saveAssignment(_: PanelState, fd: FormData): Promise<PanelState> {
   const p = assignmentSchema.safeParse({
     courseId: fd.get("courseId"),
+    moduleId: fd.get("moduleId") ?? "",
     title: fd.get("title") ?? "",
     instructions: fd.get("instructions") ?? "",
     submissionType: fd.get("submissionType"),
@@ -142,8 +198,18 @@ export async function saveAssignment(_: PanelState, fd: FormData): Promise<Panel
   const ctx = await me();
   if (!ctx) return done(false, "Tu sesión terminó. Vuelve a iniciar sesión.");
   if (!(await ownsCourse(ctx, p.data.courseId))) return done(false, "Ese curso no es tuyo.");
+  if (p.data.moduleId) {
+    const { data: mod } = await ctx.supabase
+      .from("course_modules")
+      .select("id")
+      .eq("id", p.data.moduleId)
+      .eq("course_id", p.data.courseId)
+      .maybeSingle();
+    if (!mod) return done(false, "Ese módulo no es de este curso.");
+  }
 
   const values = {
+    module_id: p.data.moduleId || null,
     title: p.data.title,
     instructions: p.data.instructions,
     submission_type: p.data.submissionType,

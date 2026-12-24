@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/teacher/action-form";
 import { TextField } from "@/components/teacher/fields";
-import { addGrade, completeEnrollment } from "@/lib/teacher-actions";
+import { addGrade } from "@/lib/teacher-actions";
 import { shortDate } from "@/lib/panel";
 import { teacherPortal } from "@/lib/teacher";
 
@@ -35,17 +36,9 @@ async function Students() {
                           {STATUS[e.status] ?? e.status} · desde {shortDate(e.enrolledAt)}
                         </p>
                       </div>
-                      {e.status === "active" && (
-                        <ActionForm
-                          action={completeEnrollment}
-                          submit="Marcar curso terminado"
-                          pendingLabel="Guardando…"
-                          buttonClass="btn btn-ghost btn-sm"
-                          confirm={`¿Confirmas que ${e.student.name} terminó el curso? Se le emitirá el certificado.`}
-                        >
-                          <input type="hidden" name="enrollmentId" value={e.id} />
-                        </ActionForm>
-                      )}
+                      <Link href={`/docente/avance?curso=${c.id}#e-${e.id}`} className="btn btn-ghost btn-sm">
+                        Avance y certificado
+                      </Link>
                     </div>
                     {e.grades.length > 0 && (
                       <ul className="mt-4 grid gap-1 border-t border-line pt-3 text-sm">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, Award, PlayCircle } from "lucide-react";
 import { requireUser } from "@/lib/panel";
+import { WAITING_TEXT, type CourseWaiting } from "@/lib/student";
 
 export const metadata: Metadata = { title: "Mis cursos", robots: { index: false } };
 
@@ -12,7 +13,7 @@ type Overview = {
   progressPercent: number;
   course: { id: string; title: string };
   certificate: { id: string; status: string } | null;
-  progressSummary: { totalLessons: number; completedLessons: number; nextLesson: { id: string; title: string } | null };
+  progressSummary: { totalLessons: number; completedLessons: number; nextLesson: { id: string; title: string } | null; waiting?: CourseWaiting };
 };
 
 const STATUS: Record<string, string> = { active: "En curso", completed: "Terminado", paused: "En pausa", cancelled: "Cancelado" };
@@ -38,7 +39,8 @@ async function Courses() {
       {list.map((e) => {
         const pct = Math.max(0, Math.min(100, Math.round(e.progressPercent ?? 0)));
         const s = e.progressSummary;
-        const next = s?.nextLesson;
+        const waiting = e.status === "active" ? s?.waiting : null;
+        const next = waiting ? null : s?.nextLesson;
         const href = next ? `/panel/cursos/${e.course.id}?leccion=${next.id}` : `/panel/cursos/${e.course.id}`;
         return (
           <li key={e.id} className="flex flex-col rounded-3xl border border-line bg-ink-soft p-6">
@@ -53,6 +55,7 @@ async function Courses() {
             <p className="mt-2 text-sm text-muted">
               {s?.totalLessons ? `${s.completedLessons} de ${s.totalLessons} lecciones` : "Tu maestro está preparando las lecciones."}
             </p>
+            {waiting && <p className="mt-4 text-sm font-semibold">{WAITING_TEXT[waiting]}</p>}
             {next && e.status !== "paused" && (
               <p className="mt-4 flex items-start gap-2 text-sm">
                 <PlayCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand" />
@@ -64,7 +67,7 @@ async function Courses() {
             )}
             <div className="mt-auto flex flex-wrap gap-3 pt-6">
               <Link href={e.status === "paused" ? "/panel/suscripcion" : href} className="btn btn-primary btn-sm">
-                {e.status === "paused" ? "Reactivar" : pct > 0 ? "Continuar" : "Empezar"} <ArrowRight size={16} aria-hidden="true" />
+                {e.status === "paused" ? "Reactivar" : waiting || e.status === "completed" ? "Entrar al aula" : pct > 0 ? "Continuar" : "Empezar"} <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {e.certificate?.status === "issued" && (
                 <Link href={`/panel/certificados/${e.certificate.id}`} className="btn btn-ghost btn-sm">

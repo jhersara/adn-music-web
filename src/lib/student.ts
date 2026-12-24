@@ -11,6 +11,12 @@ export type CurriculumLesson = {
   duration_minutes: number | null;
   sort_order: number;
   created_at: string;
+  /** false = todavía no la puede abrir; la base manda content en null. */
+  open?: boolean;
+  /** Segundos que debe dedicarle antes de completarla, y los que lleva. */
+  needed?: number;
+  spent?: number;
+  done?: boolean;
 };
 export type CurriculumModule = {
   id: string;
@@ -20,6 +26,11 @@ export type CurriculumModule = {
   created_at: string;
   lessons: CurriculumLesson[];
   quiz?: StudentQuiz | null;
+  open?: boolean;
+  /** Qué espera un módulo cerrado: aprobar lo anterior o que el maestro lo abra. */
+  wait?: "previous" | "teacher" | null;
+  passed?: boolean;
+  tasksOk?: boolean;
 };
 export type QuizAttempt = {
   id: string;
@@ -42,6 +53,8 @@ export type StudentQuiz = {
     options: { id: string; text: string }[];
   }[];
   attempts: QuizAttempt[];
+  open?: boolean;
+  question_count?: number;
 };
 export type CurriculumResource = {
   id: string;
@@ -61,6 +74,32 @@ export type Curriculum = {
   modules: CurriculumModule[];
   resources: CurriculumResource[];
   progress: LessonProgress[];
+  access?: {
+    teacherOpens: boolean;
+    classesAttended: number;
+    /** Lo que falta para el certificado, en palabras. */
+    missing: string[];
+    awaitingApproval: boolean;
+    certificateId: string | null;
+  } | null;
+};
+
+/** Una tarea se aprueba con el 60 % de la nota (3 sobre 5). La regla que vale es la de la base (private.assignment_passed). */
+export const PASS_RATIO = 0.6;
+export const taskPassed = (
+  s: { status: string; score: number | null } | undefined,
+  max: number | null,
+) =>
+  s?.status === "reviewed" &&
+  s.score != null &&
+  s.score >= (max ?? 5) * PASS_RATIO;
+
+/** Qué espera un curso para seguir: que aprueben el certificado, que el maestro abra el módulo o que el estudiante apruebe algo. */
+export type CourseWaiting = "review" | "teacher" | "approve" | null;
+export const WAITING_TEXT: Record<NonNullable<CourseWaiting>, string> = {
+  review: "Tu maestro está revisando tu certificado",
+  teacher: "Tu maestro abrirá el próximo módulo",
+  approve: "Te falta aprobar un cuestionario o una tarea",
 };
 
 const byOrder = (
@@ -95,7 +134,7 @@ export function videoEmbed(url: string): string | null {
       u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/)?.[1] ??
       null;
   if (yt && /^[\w-]{11}$/.test(yt))
-    return `https://www.youtube-nocookie.com/embed/${yt}?rel=0`;
+    return `https://www.youtube-nocookie.com/embed/${yt}?rel=0&enablejsapi=1`;
   const vimeo =
     host === "vimeo.com"
       ? u.pathname.match(/^\/(\d{6,12})/)?.[1]

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Paperclip } from "lucide-react";
 import { AssignmentForm, AssignmentStatusButtons, ReviewForm } from "@/components/teacher/forms";
 import { dateTime } from "@/lib/panel";
-import { bogotaLocal, teacherPortal } from "@/lib/teacher";
+import { bogotaLocal, courseModules, teacherPortal } from "@/lib/teacher";
 import { ASSIGNMENT_STATUS, SUBMISSION_LABELS, SUBMISSION_STATUS } from "@/lib/teacher-labels";
 
 export const metadata: Metadata = { title: "Tarea", robots: { index: false } };
@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Tarea", robots: { index: false } };
 type Assignment = {
   id: string;
   course_id: string;
+  module_id: string | null;
   title: string;
   instructions: string | null;
   submission_type: string;
@@ -40,12 +41,15 @@ async function AssignmentDetail({ params }: { params: PageProps<"/docente/tareas
   // La base solo devuelve tareas de cursos de este maestro.
   const { data: a } = await supabase
     .from("assignments")
-    .select("id,course_id,title,instructions,submission_type,due_at,max_score,status,course:courses(title)")
+    .select("id,course_id,module_id,title,instructions,submission_type,due_at,max_score,status,course:courses(title)")
     .eq("id", id)
     .maybeSingle<Assignment>();
   if (!a) notFound();
 
-  const { data: raw } = await supabase.rpc("get_assignment_submissions", { p_assignment_id: a.id });
+  const [{ data: raw }, modules] = await Promise.all([
+    supabase.rpc("get_assignment_submissions", { p_assignment_id: a.id }),
+    courseModules(supabase, a.course_id),
+  ]);
   const subs = (raw ?? []) as Submission[];
   // Enlaces temporales (1 hora) a los archivos privados de las entregas.
   const keys = subs.map((s) => s.file_key).filter((k): k is string => Boolean(k));
@@ -114,7 +118,8 @@ async function AssignmentDetail({ params }: { params: PageProps<"/docente/tareas
           <div className="mt-4 rounded-2xl border border-line bg-ink-soft p-5">
             <AssignmentForm
               courseId={a.course_id}
-              assignment={{ id: a.id, title: a.title, instructions: a.instructions, submission_type: a.submission_type, due_local: bogotaLocal(a.due_at), max_score: Number(a.max_score) }}
+              modules={modules}
+              assignment={{ id: a.id, title: a.title, instructions: a.instructions, submission_type: a.submission_type, due_local: bogotaLocal(a.due_at), max_score: Number(a.max_score), module_id: a.module_id }}
             />
           </div>
         </section>

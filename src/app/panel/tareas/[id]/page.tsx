@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft, Paperclip } from "lucide-react";
 import { SubmissionForm } from "@/components/panel/submission-form";
 import { dateTime, requireUser } from "@/lib/panel";
+import { PASS_RATIO, taskPassed } from "@/lib/student";
 import { SUBMISSION_LABELS } from "@/lib/teacher-labels";
 
 export const metadata: Metadata = { title: "Tarea", robots: { index: false } };
@@ -55,6 +56,8 @@ async function Task({ params }: { params: PageProps<"/panel/tareas/[id]">["param
   const fileUrl = s?.file_key ? (await supabase.storage.from("assignment-submissions").createSignedUrl(s.file_key, 3600)).data?.signedUrl : null;
   const overdue = a.due_at && new Date(a.due_at).getTime() < nowMs();
   const reviewed = s?.status === "reviewed";
+  const passed = taskPassed(s ?? undefined, a.max_score);
+  const minimum = (a.max_score * PASS_RATIO).toLocaleString("es-CO", { maximumFractionDigits: 2 });
 
   return (
     <>
@@ -73,6 +76,10 @@ async function Task({ params }: { params: PageProps<"/panel/tareas/[id]">["param
         <div>
           <dt className="text-muted">Nota máxima</dt>
           <dd className="font-bold tabular-nums">{a.max_score}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Se aprueba con</dt>
+          <dd className="font-bold tabular-nums">{minimum}</dd>
         </div>
       </dl>
 
@@ -110,10 +117,11 @@ async function Task({ params }: { params: PageProps<"/panel/tareas/[id]">["param
               {reviewed ? (
                 <div className="mt-5 border-t border-line pt-5">
                   <p className="text-sm text-muted">Calificación</p>
-                  <p className="display mt-1 text-[2.5rem] text-success">
+                  <p className={`display mt-1 text-[2.5rem] ${passed ? "text-success" : "text-danger"}`}>
                     {s.score ?? 0}
                     <span className="text-[1.25rem] text-muted"> / {a.max_score}</span>
                   </p>
+                  {!passed && <p className="mt-2 text-sm font-semibold">Necesitas al menos {minimum} para aprobarla. Corrígela y vuelve a entregarla.</p>}
                   {s.feedback && <p className="mt-3 text-sm whitespace-pre-line">{s.feedback}</p>}
                 </div>
               ) : (
@@ -122,10 +130,10 @@ async function Task({ params }: { params: PageProps<"/panel/tareas/[id]">["param
             </div>
           )}
 
-          {!reviewed && (
+          {!passed && (
             <div className="rounded-2xl border border-line p-5">
               {!s && <h2 id="t-entrega" className="mb-4 text-xs font-bold tracking-[0.12em] text-muted uppercase">Entregar</h2>}
-              {s && <h3 className="mb-4 text-sm font-bold">Cambiar mi entrega</h3>}
+              {s && <h3 className="mb-4 text-sm font-bold">{reviewed ? "Entregar de nuevo" : "Cambiar mi entrega"}</h3>}
               {overdue && <p className="mb-4 text-sm text-brand">La fecha límite ya pasó: tu entrega quedará marcada como tarde.</p>}
               <SubmissionForm assignmentId={a.id} userId={userId} type={a.submission_type} defaultText={s?.content ?? ""} resubmit={Boolean(s)} hasFile={Boolean(s?.file_key)} />
             </div>

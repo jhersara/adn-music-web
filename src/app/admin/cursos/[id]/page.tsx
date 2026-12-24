@@ -6,7 +6,9 @@ import { ExternalLink } from "lucide-react";
 import { CourseForm, type CourseFormValues } from "@/components/admin/course-form";
 import { CoverUploader, DeleteCourse, PublishButton } from "@/components/admin/course-extras";
 import { CommissionForm, ReviewPanel } from "@/components/admin/course-review";
+import { CourseAccessView } from "@/components/teacher/course-access";
 import { statusOf } from "@/lib/course-status";
+import { courseAccess } from "@/lib/teacher";
 import { Curriculum } from "@/components/admin/curriculum";
 import { type CourseReviewInfo, courseReviewInfo, loadModules } from "@/lib/teacher-courses";
 import { EnrollForm, EnrollmentStatus } from "@/components/admin/people";
@@ -19,7 +21,7 @@ import { OFFER_FIELDS } from "@/lib/modalities";
 
 export const metadata: Metadata = { title: "Editar curso" };
 
-const TABS = ["datos", "contenido", "estudiantes"] as const;
+const TABS = ["datos", "contenido", "avance", "estudiantes"] as const;
 type Tab = (typeof TABS)[number];
 
 type CourseRow = CourseFormValues & {
@@ -133,12 +135,14 @@ async function CourseEditor({ params, searchParams }: PageProps<"/admin/cursos/[
         items={[
           { key: "datos", label: "Datos del curso", href: base },
           { key: "contenido", label: `Contenido · ${course.lessons_count} lecciones`, href: `${base}?tab=contenido` },
+          { key: "avance", label: "Avance y certificados", href: `${base}?tab=avance` },
           { key: "estudiantes", label: `Estudiantes · ${students ?? 0}`, href: `${base}?tab=estudiantes` },
         ]}
       />
 
       {tab === "datos" && <DataTab course={course} defaultRate={defaultRate} />}
       {tab === "contenido" && <ContentTab courseId={course.id} />}
+      {tab === "avance" && <AccessTab courseId={course.id} />}
       {tab === "estudiantes" && <StudentsTab courseId={course.id} />}
     </>
   );
@@ -184,6 +188,17 @@ async function DataTab({ course, defaultRate }: { course: CourseRow & CourseRevi
 async function ContentTab({ courseId }: { courseId: string }) {
   const { supabase } = await requireAdmin();
   return <Curriculum courseId={courseId} modules={await loadModules(supabase, courseId)} />;
+}
+
+async function AccessTab({ courseId }: { courseId: string }) {
+  const { supabase } = await requireAdmin();
+  return (
+    <CourseAccessView
+      courseId={courseId}
+      access={await courseAccess(supabase, courseId)}
+      certificateBase="/admin/certificados"
+    />
+  );
 }
 
 async function StudentsTab({ courseId }: { courseId: string }) {

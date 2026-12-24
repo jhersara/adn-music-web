@@ -9,6 +9,7 @@ import {
   Upload,
 } from "lucide-react";
 import { WeekStaff, type WeekItem } from "@/components/student/week-staff";
+import { WAITING_TEXT, type CourseWaiting } from "@/lib/student";
 
 export type HomeCourse = {
   id: string;
@@ -20,6 +21,7 @@ export type HomeCourse = {
   pct: number;
   next: { id: string; title: string } | null;
   certificateId: string | null;
+  waiting: CourseWaiting;
 };
 export type HomeTask = {
   id: string;
@@ -56,6 +58,13 @@ function cardText(c: HomeCourse) {
   const base = `/panel/cursos/${c.id}`;
   if (c.status === "completed")
     return { top: "Terminado", main: c.title, bottom: count, href: base };
+  if (c.waiting)
+    return {
+      top: count,
+      main: c.title,
+      bottom: WAITING_TEXT[c.waiting],
+      href: base,
+    };
   if (c.next)
     return {
       top: c.title,

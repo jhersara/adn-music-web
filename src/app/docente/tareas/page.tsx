@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CoursePicker, NoCourses, pickCourse } from "@/components/teacher/course-picker";
 import { AssignmentForm } from "@/components/teacher/forms";
 import { dateTime } from "@/lib/panel";
-import { teacherPortal } from "@/lib/teacher";
+import { courseModules, teacherPortal } from "@/lib/teacher";
 import { ASSIGNMENT_STATUS, SUBMISSION_LABELS } from "@/lib/teacher-labels";
 
 export const metadata: Metadata = { title: "Tareas", robots: { index: false } };
@@ -17,12 +17,15 @@ async function Assignments({ searchParams }: { searchParams: PageProps<"/docente
   const course = pickCourse(portal.courses, sp.curso);
   if (!course) return <NoCourses>Todavía no tienes cursos asignados. Cuando la academia te asigne uno, aquí podrás dejar tareas.</NoCourses>;
 
-  const { data: list } = await supabase
-    .from("assignments")
-    .select("id,title,submission_type,due_at,status,max_score")
-    .eq("course_id", course.id)
-    .order("created_at", { ascending: false })
-    .returns<Assignment[]>();
+  const [{ data: list }, modules] = await Promise.all([
+    supabase
+      .from("assignments")
+      .select("id,title,submission_type,due_at,status,max_score")
+      .eq("course_id", course.id)
+      .order("created_at", { ascending: false })
+      .returns<Assignment[]>(),
+    courseModules(supabase, course.id),
+  ]);
   const ids = (list ?? []).map((a) => a.id);
   const { data: subs } = ids.length
     ? await supabase.from("assignment_submissions").select("assignment_id,status").in("assignment_id", ids).returns<Sub[]>()
@@ -73,7 +76,7 @@ async function Assignments({ searchParams }: { searchParams: PageProps<"/docente
         <section aria-labelledby="t-nueva" className="lg:sticky lg:top-28 lg:self-start">
           <h2 id="t-nueva" className="text-xs font-bold tracking-[0.12em] text-muted uppercase">Nueva tarea</h2>
           <div className="mt-4 rounded-2xl border border-line bg-ink-soft p-5">
-            <AssignmentForm courseId={course.id} />
+            <AssignmentForm key={course.id} courseId={course.id} modules={modules} />
           </div>
         </section>
       </div>

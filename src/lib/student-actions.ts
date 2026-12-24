@@ -19,35 +19,29 @@ async function me() {
   return userId ? { supabase, userId } : null;
 }
 
-/** Marca una lección como vista (100 %) o la devuelve a pendiente (0 %). La base revisa la matrícula y emite el certificado al llegar al 100 % del curso. */
+/** Marca una lección como completada. La base revisa el orden, el tiempo dedicado y la matrícula. */
 export async function setLessonDone(
   _: PanelState,
   fd: FormData,
 ): Promise<PanelState> {
   const lessonId = uuid.safeParse(fd.get("lessonId"));
   if (!lessonId.success) return done(false, "Lección no válida.");
-  const finished = fd.get("done") === "1";
   const ctx = await me();
   if (!ctx) return done(false, "Tu sesión terminó. Vuelve a iniciar sesión.");
   const { data, error } = await ctx.supabase.rpc("save_lesson_progress", {
     p_lesson_id: lessonId.data,
-    p_progress_percent: finished ? 100 : 0,
+    p_progress_percent: 100,
     p_notes: null,
   });
   if (error)
     return done(false, error.message || "No pudimos guardar tu avance.");
   refresh();
-  const courseDone =
-    (data as { enrollment?: { progress_percent?: number } } | null)?.enrollment
-      ?.progress_percent === 100;
-  if (finished && courseDone)
-    return done(
-      true,
-      "¡Terminaste el curso! Tu certificado ya está en tu panel.",
-    );
+  const { awaitingApproval } = (data ?? {}) as { awaitingApproval?: boolean };
   return done(
     true,
-    finished ? "Lección completada." : "Lección marcada como pendiente.",
+    awaitingApproval
+      ? "¡Terminaste! Tu maestro revisará tu trabajo para aprobar el certificado."
+      : "Lección completada.",
   );
 }
 

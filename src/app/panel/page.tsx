@@ -24,6 +24,7 @@ import {
   instrumentPhoto,
 } from "@/lib/instruments";
 import { requireUser } from "@/lib/panel";
+import { taskPassed, type CourseWaiting } from "@/lib/student";
 
 export const metadata: Metadata = {
   title: "Mi panel",
@@ -40,6 +41,8 @@ type Overview = {
     totalLessons: number;
     completedLessons: number;
     nextLesson: { id: string; title: string } | null;
+    waiting?: CourseWaiting;
+    closedModules?: string[];
   };
 };
 type Session = {
@@ -57,6 +60,7 @@ type Task = {
   title: string;
   due_at: string | null;
   max_score: number | null;
+  module_id: string | null;
   course: { title: string } | null;
 };
 type Submission = {
@@ -115,7 +119,7 @@ async function PanelContent({
     supabase
       .from("assignments")
       .select(
-        "id,title,due_at,max_score,course:courses!fk_assignments_course_id(title)",
+        "id,title,due_at,max_score,module_id,course:courses!fk_assignments_course_id(title)",
       )
       .eq("status", "published")
       .order("due_at", { ascending: false, nullsFirst: true })
@@ -127,7 +131,13 @@ async function PanelContent({
   const enrolled = ((overview.data ?? []) as Overview[])
     .filter((e) => ORDER.includes(e.status))
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
-  const tasks = assignments.data ?? [];
+  // Las tareas de un módulo cerrado aparecen cuando el módulo se abre.
+  const closed = new Set(
+    enrolled.flatMap((e) => e.progressSummary?.closedModules ?? []),
+  );
+  const tasks = (assignments.data ?? []).filter(
+    (t) => !t.module_id || !closed.has(t.module_id),
+  );
 
   const [info, submissions] = await Promise.all([
     enrolled.length
@@ -197,6 +207,7 @@ async function PanelContent({
       next: e.progressSummary?.nextLesson ?? null,
       certificateId:
         e.certificate?.status === "issued" ? e.certificate.id : null,
+      waiting: e.progressSummary?.waiting ?? null,
     };
   });
 
@@ -204,7 +215,12 @@ async function PanelContent({
     (submissions?.data ?? []).map((s) => [s.assignment_id, s]),
   );
   // Si no se pudo saber qué entregó, no se le reclama nada.
-  const pending = submissions?.error ? [] : tasks.filter((t) => !sent.has(t.id));
+  const again = (t: Task) =>
+    sent.get(t.id)?.status === "reviewed" &&
+    !taskPassed(sent.get(t.id), t.max_score);
+  const pending = submissions?.error
+    ? []
+    : tasks.filter((t) => !sent.has(t.id) || again(t));
 
   const list = sessions.data ?? [];
   const week: WeekItem[] = [
@@ -249,7 +265,8 @@ async function PanelContent({
     : null;
 
   // Primero lo que está por vencer, luego lo que no tiene fecha y al final lo vencido (lo más reciente antes).
-  const rank = (t: Task) => (!t.due_at ? 1 : ms(t.due_at) < now ? 2 : 0);
+  const rank = (t: Task) =>
+    again(t) ? 0 : !t.due_at ? 1 : ms(t.due_at) < now ? 2 : 0;
   const queue = [...pending].sort(
     (a, b) =>
       rank(a) - rank(b) ||
@@ -261,7 +278,7 @@ async function PanelContent({
     id: t.id,
     title: t.title,
     course: t.course?.title ?? "Curso",
-    when: dueLabel(t.due_at, now),
+    when: again(t) ? "Vuelve a entregarla" : dueLabel(t.due_at, now),
     late: rank(t) === 2,
   }));
 
