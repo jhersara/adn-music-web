@@ -30,11 +30,11 @@ const nextConfig: NextConfig = {
   // Direcciones de la web anterior que pueden estar guardadas en Google o en favoritos.
   async redirects() {
     return [
-      // Dominio anterior: todo adnmusic.com.co pasa al dominio nuevo con la misma ruta (308).
+      // Dominio anterior: todo adnmusic.com.co pasa al dominio nuevo con la misma ruta (308), menos su mapa (ver rewrites).
       {
-        source: "/:path*",
+        source: "/:path((?!sitemap\\.xml$).*)",
         has: [{ type: "host", value: "adnmusic.com.co" }],
-        destination: "https://adnmusicacademy.com/:path*",
+        destination: "https://adnmusicacademy.com/:path",
         permanent: true,
       },
       { source: "/recuperar-contrasena", destination: "/recuperar", permanent: true },
@@ -42,6 +42,20 @@ const nextConfig: NextConfig = {
       // Técnica vocal se unió con canto (es el mismo curso).
       { source: "/clases/tecnica-vocal", destination: "/clases/canto", permanent: true },
     ];
+  },
+  // El mapa del dominio anterior lista las direcciones viejas, para que Google las visite de nuevo y vea la mudanza.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/sitemap.xml",
+          has: [{ type: "host", value: "adnmusic.com.co" }],
+          destination: "/sitemap-dominio-anterior.xml",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   images: {
     remotePatterns: [
