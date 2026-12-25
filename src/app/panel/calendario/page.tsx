@@ -205,7 +205,7 @@ async function Calendar({
       kind: "entrega",
       title: t.title,
       status: "programada",
-      href: `/panel/tareas/${t.id}`,
+      href: `/panel/tareas?tarea=${t.id}`,
       sent: Boolean(sub),
       grade:
         sub?.score != null

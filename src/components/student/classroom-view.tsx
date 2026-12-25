@@ -799,7 +799,7 @@ export function ClassroomView({
                     </p>
                   ) : (
                     <Link
-                      href={`/panel/tareas/${t.id}`}
+                      href={`/panel/tareas?tarea=${t.id}`}
                       className="flex items-center gap-4 rounded-2xl border border-line p-4 transition-colors hover:border-line-strong"
                     >
                       <ClipboardList

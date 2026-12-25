@@ -239,7 +239,7 @@ export function StudentHomeView(p: StudentHomeProps) {
               {p.tasks.map((t) => (
                 <li key={t.id} className="border-b border-line">
                   <Link
-                    href={`/panel/tareas/${t.id}`}
+                    href={`/panel/tareas?tarea=${t.id}`}
                     className="group flex items-center gap-4 py-5"
                   >
                     <Upload
@@ -284,7 +284,7 @@ export function StudentHomeView(p: StudentHomeProps) {
               <span>
                 Ya calificaron{" "}
                 <Link
-                  href={`/panel/tareas/${p.graded.id}`}
+                  href={`/panel/tareas?tarea=${p.graded.id}`}
                   className="underline-offset-4 hover:underline"
                 >
                   «{p.graded.title}»

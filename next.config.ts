@@ -41,6 +41,8 @@ const nextConfig: NextConfig = {
       { source: "/gracias", destination: "/", permanent: true },
       // Técnica vocal se unió con canto (es el mismo curso).
       { source: "/clases/tecnica-vocal", destination: "/clases/canto", permanent: true },
+      // Cada tarea se abre dentro de «Mis tareas»; los enlaces viejos siguen sirviendo.
+      { source: "/panel/tareas/:id", destination: "/panel/tareas?tarea=:id", permanent: false },
     ];
   },
   // El mapa del dominio anterior lista las direcciones viejas, para que Google las visite de nuevo y vea la mudanza.

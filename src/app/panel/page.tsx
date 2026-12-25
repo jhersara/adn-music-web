@@ -252,7 +252,7 @@ async function PanelContent({
           endsAt: ms(t.due_at!),
           title: t.title,
           detail: t.course?.title ?? "tu curso",
-          href: `/panel/tareas/${t.id}`,
+          href: `/panel/tareas?tarea=${t.id}`,
         }),
       ),
   ]

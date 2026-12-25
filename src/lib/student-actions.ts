@@ -90,20 +90,15 @@ export async function submitAssignment(
     return done(false, p.error.issues[0]?.message ?? "Revisa tu entrega.");
   const { data: before } = await ctx.supabase
     .from("assignment_submissions")
-    .select("status,file_key,mime_type,size_bytes")
+    .select("file_key,mime_type,size_bytes")
     .eq("assignment_id", assignmentId.data)
     .eq("student_id", ctx.userId)
     .maybeSingle<{
-      status: string;
       file_key: string | null;
       mime_type: string | null;
       size_bytes: number | null;
     }>();
-  if (before?.status === "reviewed")
-    return done(
-      false,
-      "Esta tarea ya fue calificada. Si necesitas corregirla, habla con tu maestro.",
-    );
+  // Una tarea calificada sin aprobar se puede repetir; si ya está aprobada, la base no la recibe.
 
   // Sin archivo nuevo, se conserva el que ya estaba (salvo que el estudiante pida quitarlo).
   const keep =
